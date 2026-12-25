@@ -1,0 +1,5 @@
+node_modules/
+# Never a game: nobody else may have your copy from here.
+*.wad
+*.WAD
+*.resources

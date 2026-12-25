@@ -1,0 +1,7 @@
+﻿{
+    "modulePath":  "5f141ad26232b71b023e1244/doom3_bfg_web.js",
+    "format":  1,
+    "version":  "5f141ad26232b71b023e1244",
+    "wasmPath":  "5f141ad26232b71b023e1244/doom3_bfg_web.wasm",
+    "workerReadySignal":  true
+}

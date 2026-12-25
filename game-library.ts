@@ -1,0 +1,138 @@
+// The games on this machine: the WADs UZDoom plays and a Doom 3: BFG Edition, looked for in the owner's folders. Only a
+// file found here is ever served, by its tag or its listed name, so no path of a request reaches the disk.
+import { createHash } from "node:crypto";
+import { open, readdir, stat } from "node:fs/promises";
+import { isAbsolute, join, relative } from "node:path";
+
+export type Wad = {
+	/** Its name, made one the engine's page takes. */
+	readonly name: string;
+	readonly tag: string;
+	readonly title: string;
+	readonly at: string;
+	readonly size: number;
+};
+export type SoundFont = { readonly tag: string; readonly at: string; readonly size: number };
+export type GameLibrary = {
+	readonly folders: readonly { readonly path: string; readonly found: boolean }[];
+	readonly wads: readonly Wad[];
+	readonly doom3: string | undefined;
+	readonly soundfont: SoundFont | undefined;
+};
+export type GameFile = { readonly path: string; readonly at: string; readonly size: number; readonly etag: string };
+
+/** Where games are looked for while the owner chose no folder. */
+export const USUAL_FOLDER = "~/games/doom";
+
+/** How deep below a folder, and among how many files: a home folder given by mistake is not read whole. */
+const DEPTH = 3;
+const ENTRIES = 5000;
+
+/** What marks the `base` folder of a Doom 3: BFG Edition. */
+const DOOM3_MARK = "_common.resources";
+
+const TITLES: Readonly<Record<string, string>> = {
+	"chex.wad": "Chex Quest",
+	"doom.wad": "Doom",
+	"doom1.wad": "Doom (shareware)",
+	"doom2.wad": "Doom II",
+	"doomu.wad": "The Ultimate Doom",
+	"hacx.wad": "Hacx",
+	"heretic.wad": "Heretic",
+	"hexen.wad": "Hexen",
+	"plutonia.wad": "Final Doom: The Plutonia Experiment",
+	"strife1.wad": "Strife",
+	"tnt.wad": "Final Doom: TNT: Evilution",
+};
+
+/** The games in `folders` (`~` is `home`). */
+export async function gameLibrary(folders: readonly string[], home: string): Promise<GameLibrary> {
+	const wads: Wad[] = [];
+	const seen = new Set<string>();
+	let doom3: string | undefined;
+	let soundfont: SoundFont | undefined;
+	let left = ENTRIES;
+
+	const look = async (folder: string, depth: number): Promise<void> => {
+		const names = (await readdir(folder).catch(() => [])).sort();
+		if (names.includes(DOOM3_MARK)) {
+			doom3 ??= folder;
+			// Its own copies of Doom and Doom II are all UZDoom can play of it.
+			return look(join(folder, "wads"), DEPTH);
+		}
+		for (const name of names) {
+			if (left-- <= 0) return;
+			if (name.startsWith(".")) continue;
+			const at = join(folder, name);
+			// Follows a link: a game elsewhere may be linked into the folder.
+			const found = await stat(at).catch(() => undefined);
+			if (found?.isDirectory() && depth < DEPTH) await look(at, depth + 1);
+			if (!found?.isFile()) continue;
+			const id = `${found.dev}:${found.ino}`;
+			if (seen.has(id)) continue;
+			const file = { tag: tagOf(at, found.size, found.mtimeMs), at, size: found.size };
+			if (/\.sf2$/i.test(name)) soundfont ??= file;
+			const title = TITLES[name.toLowerCase()];
+			if (!/\.(wad|ipk3)$/i.test(name)) continue;
+			if (/\.wad$/i.test(name) && title === undefined && !(await isWholeGame(at))) continue;
+			seen.add(id);
+			wads.push({ ...file, name: name.replace(/[^A-Za-z0-9_.-]/g, "_"), title: title ?? name });
+		}
+	};
+
+	const looked = [];
+	for (const path of folders) {
+		const at = folderAt(path, home);
+		const found = at !== undefined && ((await stat(at).catch(() => undefined))?.isDirectory() ?? false);
+		looked.push({ path, found });
+		if (found) await look(at, 0);
+	}
+	return { folders: looked, wads, doom3, soundfont };
+}
+
+/** The folder `path` names; none for a relative one. */
+function folderAt(path: string, home: string): string | undefined {
+	if (path === "~" || path.startsWith("~/")) return join(home, path.slice(1));
+	return isAbsolute(path) ? path : undefined;
+}
+
+/** `at` as people read it: below the home folder with `~`. */
+export function shownPath(at: string, home: string): string {
+	const below = relative(home, at);
+	return below.startsWith("..") || isAbsolute(below) ? at : join("~", below);
+}
+
+/**
+ * Whether a WAD is a game of its own (`IWAD`), not an add-on to one. Not asked of a file with a game's name: the copies in
+ * a Doom 3: BFG Edition call themselves add-ons.
+ */
+async function isWholeGame(at: string): Promise<boolean> {
+	const file = await open(at).catch(() => undefined);
+	if (file === undefined) return false;
+	try {
+		const { buffer } = await file.read(Buffer.alloc(4), 0, 4, 0);
+		return buffer.toString("latin1") === "IWAD";
+	} finally {
+		await file.close();
+	}
+}
+
+function tagOf(at: string, size: number, mtimeMs: number): string {
+	return createHash("sha256").update(`${at}\0${size}\0${mtimeMs}`).digest("hex").slice(0, 16);
+}
+
+/** Voices of the languages not played (660 MB; the engine starts in English), and check sums nothing reads. */
+const LEFT_OUT = /^_sound_pc_(?!en\.)[a-z]+\.|\.crc$/;
+
+/** The files below `folder`, named `base/…` as Doom 3 knows them; none when it isn't there. */
+export async function doom3Files(folder: string): Promise<ReadonlyMap<string, GameFile>> {
+	const files = new Map<string, GameFile>();
+	for (const entry of await readdir(folder, { recursive: true, withFileTypes: true }).catch(() => [])) {
+		if (!entry.isFile() || LEFT_OUT.test(entry.name)) continue;
+		const at = join(entry.parentPath, entry.name);
+		const { size, mtimeMs } = await stat(at);
+		const path = ["base", ...relative(folder, at).split(/[\\/]/)].join("/");
+		files.set(path, { path, at, size, etag: `"${size.toString(16)}-${Math.floor(mtimeMs).toString(16)}"` });
+	}
+	return files;
+}

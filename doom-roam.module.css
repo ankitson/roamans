@@ -1,0 +1,92 @@
+.menu {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	align-self: stretch;
+	gap: 16px;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: 44rem;
+	margin-inline: auto;
+	padding: 32px 20px;
+	overflow: auto;
+}
+
+.games {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.game {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 14px;
+	border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+	border-radius: 12px;
+}
+
+.name {
+	display: grid;
+	gap: 2px;
+	flex: 1 1 10rem;
+}
+
+/* A session's tab is a column it has to fill; the app gives it a height. */
+.play {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	align-self: stretch;
+	inline-size: 100%;
+	block-size: 100%;
+	min-block-size: 0;
+	background: rgb(0 0 0);
+	color: rgb(220 214 206);
+}
+
+.frame {
+	flex: 1 1 0;
+	inline-size: 100%;
+	min-block-size: 0;
+	border: 0;
+}
+
+.bar {
+	display: flex;
+	justify-content: center;
+	background: rgb(24 22 22);
+}
+
+.notice {
+	display: grid;
+	justify-items: start;
+	gap: 8px;
+	padding: 14px;
+	border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+	border-radius: 12px;
+}
+
+.title {
+	font-weight: 600;
+}
+
+.note {
+	overflow-wrap: anywhere;
+	font-size: 0.85em;
+	opacity: 0.7;
+}
+
+.folders {
+	display: grid;
+	justify-items: stretch;
+	gap: 8px;
+}
+
+.folders > button {
+	justify-self: start;
+}
