@@ -27,6 +27,8 @@ const Library = obj({
 	key: str(),
 	/** Where games are looked for, as the owner wrote them, and whether each is a folder there is. */
 	folders: arr(obj({ path: str(), found: bool() })),
+	/** Whether an update of the plugin replaces the folder looked in, and leaves the games in it behind. */
+	replaced: bool(),
 	/** The games UZDoom plays: `tag` names the very file (another one, or a changed one, has another). */
 	wads: arr(obj({ name: str(), tag: str(), title: str(), at: str() })),
 	/** The folder of Doom 3: BFG Edition; none found: absent. */

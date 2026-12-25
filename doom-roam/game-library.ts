@@ -2,7 +2,7 @@
 // file found here is ever served, by its tag or its listed name, so no path of a request reaches the disk.
 import { createHash } from "node:crypto";
 import { open, readdir, stat } from "node:fs/promises";
-import { isAbsolute, join, relative } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 
 export type Wad = {
 	/** Its name, made one the engine's page takes. */
@@ -20,9 +20,6 @@ export type GameLibrary = {
 	readonly soundfont: SoundFont | undefined;
 };
 export type GameFile = { readonly path: string; readonly at: string; readonly size: number; readonly etag: string };
-
-/** Where games are looked for while the owner chose no folder. */
-export const USUAL_FOLDER = "~/games/doom";
 
 /** How deep below a folder, and among how many files: a home folder given by mistake is not read whole. */
 const DEPTH = 3;
@@ -96,10 +93,15 @@ function folderAt(path: string, home: string): string | undefined {
 	return isAbsolute(path) ? path : undefined;
 }
 
+/** Whether `at` is in `folder`, however deep. */
+export function isBelow(at: string, folder: string): boolean {
+	const below = relative(folder, at);
+	return below !== "" && below.split(sep)[0] !== ".." && !isAbsolute(below);
+}
+
 /** `at` as people read it: below the home folder with `~`. */
 export function shownPath(at: string, home: string): string {
-	const below = relative(home, at);
-	return below.startsWith("..") || isAbsolute(below) ? at : join("~", below);
+	return isBelow(at, home) ? join("~", relative(home, at)) : at;
 }
 
 /**

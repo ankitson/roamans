@@ -8,7 +8,8 @@ Not affiliated with or endorsed by id Software, Bethesda or ZeniMax. DOOM is the
 
 ## Play
 
-1. Copy your games into `~/games/doom` on the machine your Pi runs on (or name other folders in the app). Links work.
+1. Copy your games into this plugin's [`games`](games/README.md) folder, or link to them there. Installed from GitHub or
+   npm, name a folder of your own in the app instead: an update replaces the plugin's.
    - **UZDoom** plays whole games (`IWAD`s): `DOOM.WAD`, `DOOM2.WAD`, Heretic, Hexen, Strife…
    - **Doom 3** needs the `base` folder of a *Doom 3: BFG Edition* installation. The 2004 Doom 3 won't do.
    - An `.sf2` file there is used for UZDoom's music instead of the sound bank that comes along.

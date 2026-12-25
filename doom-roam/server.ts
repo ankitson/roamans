@@ -1,13 +1,15 @@
 // Doom Roam on the server: the owner's games (`DoomRoamLibrary`), and the engines' pages with the games' files, to whoever
 // has the owner's key.
 import { timingSafeEqual } from "node:crypto";
+import { realpath } from "node:fs/promises";
+import { join } from "node:path";
 import { pluginFile } from "@earendil-works/chord/plugins";
 import { type Context, contribute, defineFacet } from "@earendil-works/pi-roam/v1";
 import { admitOwner, Http, ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { DoomRoamLibrary, ENGINE_VERSIONS, type Engine, ISOLATE_COOKIE, PLAY_PATH } from "./contract.ts";
 import { engineFile, FOR_GOOD, fileInParts, NOT_KEPT, pagePolicy, THREADS } from "./engine-files.ts";
 import { freedoomFile, isFreedoom } from "./freedoom.ts";
-import { doom3Files, type GameFile, type GameLibrary, gameLibrary, shownPath, USUAL_FOLDER } from "./game-library.ts";
+import { doom3Files, type GameFile, type GameLibrary, gameLibrary, isBelow, shownPath } from "./game-library.ts";
 import { asksIsolation, ISOLATED_PAGE } from "./isolation.ts";
 import { doomRoamPlugin } from "./plugin.ts";
 import { siteFile } from "./site-files.ts";
@@ -26,14 +28,13 @@ export default defineFacet((host) => {
 			const store = self.get(DoomRoamStore, {});
 			const runtime = self.registry(ServerRuntime);
 			const look = async (ctx: Context) => {
-				const { home } = runtime.value;
-				const { folders, wads, doom3, soundfont } = await gameLibrary(
-					foldersOf(await store.folders({}, ctx)),
-					home,
-				);
+				const { home, dataDir } = runtime.value;
+				const chosen = await store.folders({}, ctx);
+				const { folders, wads, doom3, soundfont } = await gameLibrary(await foldersOf(chosen), home);
 				return {
 					key: await store.key({}, ctx),
-					folders: [...folders],
+					folders: folders.map(({ path, found }) => ({ path: shownPath(path, home), found })),
+					replaced: chosen.length === 0 && isBelow(await usualFolder(), join(dataDir, "plugin-copies")),
 					wads: wads.map(({ name, tag, title, at }) => ({ name, tag, title, at: shownPath(at, home) })),
 					...(doom3 === undefined ? {} : { doom3: shownPath(doom3, home) }),
 					...(soundfont === undefined ? {} : { soundfont: soundfont.tag }),
@@ -43,7 +44,10 @@ export default defineFacet((host) => {
 				look: (_args, ctx) => look(ctx),
 				lookIn: async ({ folders }, ctx) => {
 					const named = folders.map((folder) => folder.trim()).filter((folder) => folder !== "");
-					await store.setFolders({ folders: named }, ctx);
+					// The usual one alone is no choice: it stays the usual one wherever the plugin is.
+					const usual = shownPath(await usualFolder(), runtime.value.home);
+					const chosen = named.length === 1 && named[0] === usual ? [] : named;
+					await store.setFolders({ folders: chosen }, ctx);
 					return look(ctx);
 				},
 			};
@@ -57,7 +61,7 @@ export default defineFacet((host) => {
 		let library: GameLibrary | undefined;
 		let doom3: ReadonlyMap<string, GameFile> | undefined;
 		const lookAgain = async (ctx: Context): Promise<GameLibrary> => {
-			library = await gameLibrary(foldersOf(await store.folders({}, ctx)), runtime.value.home);
+			library = await gameLibrary(await foldersOf(await store.folders({}, ctx)), runtime.value.home);
 			return library;
 		};
 		/** Doom 3's files, the engine's shaders below them: the game's own go before. */
@@ -150,9 +154,15 @@ export default defineFacet((host) => {
 	});
 });
 
+/** Where games are looked for while the owner chose no folder: the plugin's own `games`, by its real path. */
+async function usualFolder(): Promise<string> {
+	const folder = pluginFile("games");
+	return realpath(folder).catch(() => folder);
+}
+
 /** The folders to look in: the owner's, or the usual one. */
-function foldersOf(chosen: readonly string[]): readonly string[] {
-	return chosen.length === 0 ? [USUAL_FOLDER] : chosen;
+async function foldersOf(chosen: readonly string[]): Promise<readonly string[]> {
+	return chosen.length === 0 ? [await usualFolder()] : chosen;
 }
 
 function sameKey(given: string, key: string): boolean {

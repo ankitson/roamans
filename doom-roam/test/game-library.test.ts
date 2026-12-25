@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
-import { doom3Files, gameLibrary, shownPath } from "../game-library.ts";
+import { doom3Files, gameLibrary, isBelow, shownPath } from "../game-library.ts";
 
 function folderWith(files: Readonly<Record<string, string>>): string {
 	const folder = mkdtempSync(join(tmpdir(), "doom-roam-"));
@@ -41,6 +41,8 @@ it("finds whole games, Doom 3 and a sound bank, in linked folders too", async ()
 	);
 	assert.equal(shownPath(join(home, "g/DOOM.WAD"), home), "~/g/DOOM.WAD");
 	assert.equal(shownPath("/elsewhere/x", home), "/elsewhere/x");
+	assert.equal(isBelow("/a/b..c/d", "/a"), true);
+	for (const outside of ["/a", "/ab/c", "/"]) assert.equal(isBelow(outside, "/a"), false, outside);
 });
 
 it("has the engine's shaders where Doom 3 looks for them", async () => {

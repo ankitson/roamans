@@ -13,6 +13,7 @@ const NO_READ = [] as const;
 type Library = {
 	readonly key: string;
 	readonly folders: readonly { readonly path: string; readonly found: boolean }[];
+	readonly replaced: boolean;
 	readonly wads: readonly {
 		readonly name: string;
 		readonly tag: string;
@@ -154,7 +155,13 @@ function Games({
 					</li>
 				))}
 			</ul>
-			<Folders error={error} folders={library.folders} lookIn={lookIn} pending={pending} />
+			<Folders
+				error={error}
+				folders={library.folders}
+				lookIn={lookIn}
+				replaced={library.replaced}
+				pending={pending}
+			/>
 			{on ? (
 				<div className={styles.notice}>
 					<Text>{t("isOn")}</Text>
@@ -170,11 +177,13 @@ function Games({
 /** Where the server looks for games: a field of folders, one per line. */
 function Folders({
 	folders,
+	replaced,
 	lookIn,
 	pending,
 	error,
 }: {
 	readonly folders: Library["folders"];
+	readonly replaced: boolean;
 	readonly lookIn: (folders: readonly string[]) => unknown;
 	readonly pending: boolean;
 	readonly error: string | undefined;
@@ -198,6 +207,7 @@ function Folders({
 				/>
 				<Field.Description>{t("foldersHint")}</Field.Description>
 			</Field.Root>
+			{replaced ? <Text>{t("replaced")}</Text> : null}
 			{missing.length > 0 ? <Text>{`${t("missing")} ${missing.join(", ")}`}</Text> : null}
 			<ErrorLine text={error} />
 			<Button disabled={pending} hierarchy="secondary" onClick={() => lookIn(text.split("\n"))}>

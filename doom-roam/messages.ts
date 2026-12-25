@@ -21,6 +21,8 @@ export const messages = doomRoamPlugin.messages({
 		foldersHint:
 			"On the machine this Pi runs on, one per line. WADs are found up to three folders deep, Doom 3 by its “base” folder. An .sf2 file there replaces UZDoom's music sounds.",
 		look: "Look for games",
+		replaced:
+			"This folder belongs to the installed plugin: an update replaces it, and games in it are left behind. Name a folder of your own here instead.",
 		missing: "Not a folder on that machine:",
 		noneFound: "No games of yours found yet. Copy them into a folder below, or play Freedoom.",
 		blocked: "This browser needs one change before it can play inside Pi.",

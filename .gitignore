@@ -1,6 +1,3 @@
 node_modules/
 package-lock.json
-# Never a game's files.
-*.wad
-*.WAD
 *.resources
