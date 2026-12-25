@@ -69,4 +69,6 @@ The engines' source is at those revisions. Changed here (each place says `Pi:`):
 ## Work on it
 
 In the repository's root: `npm install`, then `npm run check` and `npm test`. `npm run build:doom3-page` builds `doom3-page/` into `engines/doom3/`.
-Raise an engine's version in `contract.ts` with every change to its folder: browsers keep its files for good.
+Browsers keep an engine's
+files for good: after a change to a script or style, raise the number behind its name in that `index.html`; after one to a big
+file, the engine's version in `contract.ts`.

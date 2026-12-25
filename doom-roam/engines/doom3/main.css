@@ -875,3 +875,34 @@ dialog {
     gap: 12px;
   }
 }
+#pi-keys {
+  display: none;
+}
+:root[data-doom3-in-game="1"] #pi-keys {
+  position: fixed;
+  top: 10px;
+  right: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px 14px;
+  max-width: calc(100vw - 24px);
+  color: #fff;
+  font: 12px/17px ui-monospace, monospace;
+  opacity: .7;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+  pointer-events: none;
+}
+#pi-keys kbd {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 17px;
+  height: 17px;
+  margin-right: 5px;
+  border: 1px solid rgb(255 255 255/.7);
+  border-radius: 4px;
+  background: #0000008c;
+  font: 700 14px/14px ui-monospace, monospace;
+  text-align: center;
+}

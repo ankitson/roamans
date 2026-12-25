@@ -5,10 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#000000" />
     <title>D3BFG.js</title>
-    <link rel="stylesheet" href="main.css" />
+    <link rel="stylesheet" href="main.css?3" />
   </head>
   <body>
     <!-- Engine Canvas -->
+    <!-- Pi: the keys of piKeys.ts, on the screen while the game is. -->
+    <div id="pi-keys" aria-hidden="true"><span><kbd>.</kbd>menu</span><span><kbd>;</kbd>quick save</span><span><kbd>'</kbd>quick load</span><span><kbd>/</kbd>full screen</span></div>
     <canvas id="canvas" tabindex="0" aria-label="D3BFG.js"></canvas>
 
     <!-- Custom Loading Screen Overlay -->
@@ -55,6 +57,6 @@
       <div id="account-confirm-content"></div>
     </dialog>
 
-    <script type="module" src="main.js"></script>
+    <script type="module" src="main.js?3"></script>
   </body>
 </html>

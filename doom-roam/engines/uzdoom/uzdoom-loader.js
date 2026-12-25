@@ -929,6 +929,8 @@
     Module.canvas.focus();
   }
 
+  // The keys' names on the screen: a click or a tap does the same.
+  $('piMenuBtn').addEventListener('click', () => { Module.canvas.focus(); tapEscape(); });
   $('piSaveBtn').addEventListener('click', quickSave);
   $('piLoadBtn').addEventListener('click', quickLoad);
 
@@ -1000,9 +1002,6 @@
     }
   }
   $('fsBtn').addEventListener('click', toggleFullscreen);
-  document.addEventListener('fullscreenchange', () => {
-    $('fsBtn').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
-  });
 
   // ---- Reset saved data --------------------------------------------------
   //

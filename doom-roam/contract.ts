@@ -8,7 +8,10 @@ export const DoomRoamApp = doomRoamPlugin.app("app");
 /** The engines' pages, each a folder of `engines/`: `<PLAY_PATH>/<key>/<engine>/<version>/index.html`. */
 export const PLAY_PATH = doomRoamPlugin.route("play");
 
-/** Raise an engine's with every change to a file of its folder: browsers keep what is below it for good. */
+/**
+ * Raise an engine's when a big file of its folder changes: browsers keep what is below it for good, and load it all anew.
+ * For the pages' own scripts and styles, raise the number behind their names in its `index.html`, which is never kept.
+ */
 export const ENGINE_VERSIONS = { uzdoom: "2", doom3: "2" } as const;
 
 export type Engine = keyof typeof ENGINE_VERSIONS;

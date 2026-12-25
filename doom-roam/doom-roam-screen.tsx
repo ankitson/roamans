@@ -104,7 +104,6 @@ function Games({
 					title={playing.title}
 				/>
 				<div className={styles.bar}>
-					<span>{t("keys")}</span>
 					<Button hierarchy="tertiary" onClick={() => setPlaying(undefined)}>
 						{t("back")}
 					</Button>
