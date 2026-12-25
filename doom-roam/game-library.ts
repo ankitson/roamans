@@ -11,6 +11,8 @@ export type Wad = {
 	readonly title: string;
 	readonly at: string;
 	readonly size: number;
+	/** For a Doom with the fourth episode: the folder UZDoom keeps its saves in. */
+	readonly ultimate: string | undefined;
 };
 export type SoundFont = { readonly tag: string; readonly at: string; readonly size: number };
 export type GameLibrary = {
@@ -73,7 +75,13 @@ export async function gameLibrary(folders: readonly string[], home: string): Pro
 			if (!/\.(wad|ipk3)$/i.test(name)) continue;
 			if (/\.wad$/i.test(name) && title === undefined && !(await isWholeGame(at))) continue;
 			seen.add(id);
-			wads.push({ ...file, name: name.replace(/[^A-Za-z0-9_.-]/g, "_"), title: title ?? name });
+			const ultimate = /^doomu?\.wad$/i.test(name) ? await ultimateOf(at) : undefined;
+			wads.push({
+				...file,
+				name: name.replace(/[^A-Za-z0-9_.-]/g, "_"),
+				title: ultimate === undefined ? (title ?? name) : "The Ultimate Doom",
+				ultimate,
+			});
 		}
 	};
 
@@ -114,6 +122,30 @@ async function isWholeGame(at: string): Promise<boolean> {
 	try {
 		const { buffer } = await file.read(Buffer.alloc(4), 0, 4, 0);
 		return buffer.toString("latin1") === "IWAD";
+	} finally {
+		await file.close();
+	}
+}
+
+/** For a Doom WAD with the fourth episode, the folder of its saves: told apart as the engine does (its `iwadinfo.txt`). */
+async function ultimateOf(at: string): Promise<string | undefined> {
+	const file = await open(at);
+	try {
+		const head = (await file.read(Buffer.alloc(12), 0, 12, 0)).buffer;
+		const directory = Buffer.alloc(Math.min(head.readUInt32LE(4), 20_000) * 16);
+		await file.read(directory, 0, directory.length, head.readUInt32LE(8));
+		const lumps = new Set<string>();
+		for (let entry = 0; entry < directory.length; entry += 16)
+			lumps.add(directory.toString("latin1", entry + 8, entry + 16).replace(/\0.*/s, ""));
+		if (!lumps.has("E4M1")) return undefined;
+		const edition = lumps.has("M_ACPT")
+			? "bfg"
+			: lumps.has("GAMECONF")
+				? "kex"
+				: lumps.has("DMENUPIC")
+					? "unity"
+					: "ultimate";
+		return `doom.id.doom1.${edition}`;
 	} finally {
 		await file.close();
 	}

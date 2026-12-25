@@ -35,7 +35,13 @@ export default defineFacet((host) => {
 					key: await store.key({}, ctx),
 					folders: folders.map(({ path, found }) => ({ path: shownPath(path, home), found })),
 					replaced: chosen.length === 0 && isBelow(await usualFolder(), join(dataDir, "plugin-copies")),
-					wads: wads.map(({ name, tag, title, at }) => ({ name, tag, title, at: shownPath(at, home) })),
+					wads: wads.map(({ name, tag, title, at, ultimate }) => ({
+						name,
+						tag,
+						title,
+						at: shownPath(at, home),
+						...(ultimate === undefined ? {} : { ultimate }),
+					})),
 					...(doom3 === undefined ? {} : { doom3: shownPath(doom3, home) }),
 					...(soundfont === undefined ? {} : { soundfont: soundfont.tag }),
 				};

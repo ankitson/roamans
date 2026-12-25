@@ -29,8 +29,10 @@ const Library = obj({
 	folders: arr(obj({ path: str(), found: bool() })),
 	/** Whether an update of the plugin replaces the folder looked in, and leaves the games in it behind. */
 	replaced: bool(),
-	/** The games UZDoom plays: `tag` names the very file (another one, or a changed one, has another). */
-	wads: arr(obj({ name: str(), tag: str(), title: str(), at: str() })),
+	/** The games UZDoom plays: `tag` names the very file (another one, or a changed one, has another). `ultimate`: for a Doom with the
+	 * fourth episode, the folder UZDoom keeps its saves in.
+	 */
+	wads: arr(obj({ name: str(), tag: str(), title: str(), at: str(), ultimate: opt(str()) })),
 	/** The folder of Doom 3: BFG Edition; none found: absent. */
 	doom3: opt(str()),
 	/** The tag of the owner's own sound bank for UZDoom's music. */

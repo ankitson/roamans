@@ -50,6 +50,31 @@ it("has the engine's shaders where Doom 3 looks for them", async () => {
 	assert.ok(shaders.has("base/renderprogs/gui.vertex"));
 });
 
+it("tells a Doom with the fourth episode, and where its saves go", async () => {
+	const wad = (...lumps: string[]) => {
+		const head = Buffer.from("PWAD\0\0\0\0\x0c\0\0\0", "latin1");
+		head.writeUInt32LE(lumps.length, 4);
+		return Buffer.concat([
+			head,
+			...lumps.map((lump) => Buffer.from(lump.padEnd(8, "\0").padStart(16, "\0"), "latin1")),
+		]).toString("latin1");
+	};
+	const home = folderWith({
+		"a/DOOM.WAD": wad("E1M1"),
+		"b/DOOM.WAD": wad("E4M1"),
+		"c/DOOM.WAD": wad("E4M1", "M_ACPT"),
+	});
+	const { wads } = await gameLibrary([home], home);
+	assert.deepEqual(
+		wads.map(({ title, ultimate }) => [title, ultimate]),
+		[
+			["Doom", undefined],
+			["The Ultimate Doom", "doom.id.doom1.ultimate"],
+			["The Ultimate Doom", "doom.id.doom1.bfg"],
+		],
+	);
+});
+
 it("lists one file once, and gives a changed one another tag", async () => {
 	const home = folderWith({ "DOOM.WAD": "IWAD" });
 	const [before] = (await gameLibrary([home, home], home)).wads;

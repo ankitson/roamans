@@ -7,6 +7,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { DoomRoamLibrary, ENGINE_VERSIONS, type Engine, ISOLATE_COOKIE, PLAY_PATH } from "./contract.ts";
 import styles from "./doom-roam.module.css";
 import { messages } from "./messages.ts";
+import { bringSaves, savesToBring } from "./uzdoom-saves.ts";
 
 const NO_READ = [] as const;
 
@@ -19,11 +20,18 @@ type Library = {
 		readonly tag: string;
 		readonly title: string;
 		readonly at: string;
+		readonly ultimate?: string | undefined;
 	}[];
 	readonly doom3?: string | undefined;
 	readonly soundfont?: string | undefined;
 };
-type Game = { readonly id: string; readonly title: string; readonly note: string; readonly address: string };
+type Game = {
+	readonly ultimate?: string | undefined;
+	readonly id: string;
+	readonly title: string;
+	readonly note: string;
+	readonly address: string;
+};
 
 /** Whether this browser asked for an isolated page. */
 const isolating = () => document.cookie.split("; ").includes(`${ISOLATE_COOKIE}=1`);
@@ -112,7 +120,8 @@ function Games({
 	};
 	const uzdoom = (query: Readonly<Record<string, string>>) => page("uzdoom", { ...query, sounds: library.soundfont });
 	const own: readonly Game[] = [
-		...library.wads.map(({ name, tag, title, at }) => ({
+		...library.wads.map(({ name, tag, title, at, ultimate }) => ({
+			ultimate,
 			id: tag,
 			title,
 			note: at,
@@ -148,6 +157,7 @@ function Games({
 							<span className={styles.title}>{game.title}</span>
 							<span className={styles.note}>{game.note}</span>
 						</div>
+						{game.ultimate === undefined ? null : <BringSaves edition={game.ultimate} />}
 						{blocked ? null : <Button onClick={() => setPlaying(game)}>{t("here")}</Button>}
 						<ButtonLink hierarchy="tertiary" href={game.address} rel="noopener" target="_blank">
 							{t("tab")}
@@ -171,6 +181,34 @@ function Games({
 				</div>
 			) : null}
 		</div>
+	);
+}
+
+/** Copies the saves of the three-episode Doom to `edition`; drawn while there are any it hasn't. */
+function BringSaves({ edition }: { readonly edition: string }) {
+	const { t } = useMessages(messages);
+	const [waiting, setWaiting] = useState(0);
+	const [said, setSaid] = useState<string>();
+	useEffect(() => {
+		savesToBring(edition).then(setWaiting, () => setWaiting(0));
+	}, [edition]);
+	const bring = () =>
+		bringSaves(edition).then(
+			() => {
+				setSaid(t("brought"));
+				setWaiting(0);
+			},
+			(error: unknown) => setSaid(String(error)),
+		);
+	return (
+		<>
+			{said === undefined ? null : <output>{said}</output>}
+			{waiting === 0 ? null : (
+				<Button hierarchy="secondary" onClick={bring}>
+					{t("bring", waiting)}
+				</Button>
+			)}
+		</>
 	);
 }
 

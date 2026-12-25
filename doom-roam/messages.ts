@@ -13,6 +13,8 @@ export const messages = doomRoamPlugin.messages({
 		free: "A free game, downloaded from its makers at the first play.",
 		files: "Your files and mods…",
 		filesHint: "Pick a WAD and mods in this browser. They stay in it.",
+		bring: (count: number) => `Copy ${count} ${count === 1 ? "save" : "saves"} from Doom`,
+		brought: "Copied",
 		here: "Play here",
 		tab: "Open in a new tab",
 		back: "Quit the game",

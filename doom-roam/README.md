@@ -29,6 +29,9 @@ Not affiliated with or endorsed by id Software, Bethesda or ZeniMax. DOOM is the
 UZDoom loads about 40 MB the first time. Doom 3 loads about 800 MB, and about 100 MB for each new level. The browser keeps
 all of it, and the saved games too: clearing the site's data removes both.
 
+**Doom's saves in The Ultimate Doom:** UZDoom keeps each edition's saves apart. *Copy saves from Doom* beside The Ultimate Doom
+copies them over. Those made in the first level don't load in the BFG Edition's copy, whose first level differs.
+
 **Browsers:** the engines use threads. Chrome and Edge allow them in a part of a page. Firefox allows them only when Pi's
 whole page is isolated from other sites; the app offers to turn that on for your browser. While it is on, frames of other
 sites inside Pi may stay empty. A browser tab of its own needs none of this.
