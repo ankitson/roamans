@@ -1,3 +1,4 @@
+import './piKeys';
 import './style.css';
 import { gameUrl, noTrace } from './pi';
 import { initializeOfflineShell, prepareOfflineEngine } from './offlineShell';
@@ -269,7 +270,11 @@ function showGameExit(crashed = false): void {
 playAgainButton.addEventListener('click', () => {
   window.location.reload();
 });
-document.addEventListener('doom3-game-exit', () => showGameExit());
+document.addEventListener('doom3-game-exit', () => {
+  showGameExit();
+  // Pi: quit from the game's own menu, the page around this frame shows its games again, once the saves are written.
+  if (window.parent !== window) window.setTimeout(() => window.parent.postMessage({ type: 'doom-roam:quit' }, location.origin), 1500);
+});
 
 function updateLoadingProgress(percent: number, status: string, detail = ''): void {
   if (gameHasExited) return;

@@ -1,0 +1,46 @@
+// Orbit's texts people read.
+
+import { orbitPlugin } from "./plugin.ts";
+
+export const messages = orbitPlugin.messages({
+	en: {
+		app: "Orbit",
+		night: (name: string) => `Up late, ${name}`,
+		morning: (name: string) => `Good morning, ${name}`,
+		afternoon: (name: string) => `Good afternoon, ${name}`,
+		evening: (name: string) => `Good evening, ${name}`,
+		sessions: (count: number) => (count === 1 ? "1 session in orbit" : `${count} sessions in orbit`),
+		sessionsMore: (count: number) => `${count} most recent sessions in orbit`,
+		empty: "Nothing in orbit yet. Launch your first session.",
+		launch: "New session",
+		older: "Load older",
+		working: "Working",
+		unread: "Unread",
+		failed: "Failed",
+		idle: "Quiet",
+		filters: "Highlight sessions by status",
+		planets: "Sessions",
+		hint: "Drag to spin · scroll to zoom · pick a planet to land",
+		unavailable: "Your sessions aren't available here.",
+	},
+	de: {
+		app: "Orbit",
+		night: (name: string) => `Noch wach, ${name}`,
+		morning: (name: string) => `Guten Morgen, ${name}`,
+		afternoon: (name: string) => `Guten Tag, ${name}`,
+		evening: (name: string) => `Guten Abend, ${name}`,
+		sessions: (count: number) => (count === 1 ? "1 Sitzung im Orbit" : `${count} Sitzungen im Orbit`),
+		sessionsMore: (count: number) => `Die ${count} neuesten Sitzungen im Orbit`,
+		empty: "Noch nichts im Orbit. Starte deine erste Sitzung.",
+		launch: "Neue Sitzung",
+		older: "Ältere laden",
+		working: "Arbeitet",
+		unread: "Ungelesen",
+		failed: "Fehlgeschlagen",
+		idle: "Ruhig",
+		filters: "Sitzungen nach Status hervorheben",
+		planets: "Sitzungen",
+		hint: "Ziehen dreht · Scrollen zoomt · Planet wählen zum Landen",
+		unavailable: "Deine Sitzungen sind hier nicht verfügbar.",
+	},
+});

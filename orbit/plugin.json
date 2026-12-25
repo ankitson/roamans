@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "ankit.orbit",
+	"version": "0.1.0",
+	"title": "Orbit",
+	"description": "A live, animated solar system of your sessions: every session is a planet, lit by what it is doing, circling your Pi.",
+	"icon": "auto_awesome"
+}

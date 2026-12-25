@@ -351,7 +351,7 @@ async function chooseAudioOutput(): Promise<void> {
   } finally { audioSelectionPending = false; }
 }
 
-async function setFullscreen(enabled: boolean, offerGesture = true): Promise<void> {
+export async function setFullscreen(enabled: boolean, offerGesture = true): Promise<void> {
   const kind = fullscreenKind();
   if (fullscreenRequestPending || Boolean(kind) === enabled) return;
   fullscreenRequestPending = true;

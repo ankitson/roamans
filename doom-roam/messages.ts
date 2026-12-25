@@ -16,6 +16,7 @@ export const messages = doomRoamPlugin.messages({
 		here: "Play here",
 		tab: "Open in a new tab",
 		back: "Quit the game",
+		keys: ". menu   ; quick save   ' quick load   / full screen",
 		folders: "Folders with your games",
 		foldersHint:
 			"On the machine this Pi runs on, one per line. WADs are found up to three folders deep, Doom 3 by its “base” folder. An .sf2 file there replaces UZDoom's music sounds.",

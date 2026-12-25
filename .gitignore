@@ -1,5 +1,6 @@
 node_modules/
-# Never a game: nobody else may have your copy from here.
+package-lock.json
+# Never a game's files.
 *.wad
 *.WAD
 *.resources

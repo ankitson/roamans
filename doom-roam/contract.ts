@@ -9,7 +9,7 @@ export const DoomRoamApp = doomRoamPlugin.app("app");
 export const PLAY_PATH = doomRoamPlugin.route("play");
 
 /** Raise an engine's with every change to a file of its folder: browsers keep what is below it for good. */
-export const ENGINE_VERSIONS = { uzdoom: "1", doom3: "1" } as const;
+export const ENGINE_VERSIONS = { uzdoom: "2", doom3: "2" } as const;
 
 export type Engine = keyof typeof ENGINE_VERSIONS;
 

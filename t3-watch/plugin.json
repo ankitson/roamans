@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "ankit.t3-watch",
+	"version": "0.1.0",
+	"title": "T3 Code watch",
+	"description": "Wakes a session when a T3 Code thread it started finishes or needs input, so its agent never polls.",
+	"icon": "visibility",
+	"requires": ["pi.harness", "pi.sessions"]
+}

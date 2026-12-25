@@ -1,153 +1,3 @@
-// doom3-page/src/pi.ts
-var gameUrl = (what) => new URL(`game/${what}`, document.baseURI).href, noTrace = (_what) => Promise.resolve();
-
-// doom3-page/src/offlineShell.ts
-async function initializeOfflineShell() {
-}
-async function prepareOfflineEngine(engineUrl) {
-}
-
-// doom3-page/src/browserControls.ts
-function installBrowserControls(canvas2, options = {}) {
-  let needsFullscreen = () => typeof options.requireFullscreen == "function" ? options.requireFullscreen() : !!options.requireFullscreen, fullscreenGate = document.getElementById("fullscreen-gate"), fullscreenButton = document.getElementById("fullscreen-enter"), windowedButton = document.getElementById("fullscreen-windowed"), fullscreenMessage = document.getElementById("fullscreen-message"), keyboard = navigator.keyboard, escapeHeldTimer, escapeLockRequested = !1, escapeLockAcquired = !1, escapeLockRevision = 0, escapeExitAwaitingKeyUp = !1, lastEscapePress = -1 / 0, ignoreUnlockUntil = 0, onDisplayTransition = () => {
-    ignoreUnlockUntil = performance.now() + 1200, unlockFallbackTimer !== void 0 && window.clearTimeout(unlockFallbackTimer), unlockFallbackTimer = void 0, cancelEscapeHold();
-  }, pointerWasLocked = document.pointerLockElement === canvas2, unlockFallbackTimer, relativeMouseWanted = document.documentElement.dataset.doom3RelativeMouse === "1", pointerLockRetryPending = !1, pointerLockRetryTimer, pointerLockRequestGeneration = 0, pointerLockRequestReturnsPromise = !1, restoreCanvasFocus = !1, focusGameCanvas = () => {
-    document.hasFocus() && !isFullscreenGateVisible() && document.documentElement.dataset.doom3Exited !== "1" && canvas2.focus({ preventScroll: !0 });
-  }, requestEscapeLock = () => {
-    if (!document.fullscreenElement || !keyboard?.lock || escapeLockRequested) return;
-    escapeLockRequested = !0;
-    let revision = ++escapeLockRevision;
-    keyboard.lock(["Escape", "Tab"]).catch(() => keyboard.lock?.(["Escape"])).then(() => {
-      revision === escapeLockRevision && document.fullscreenElement && (escapeLockAcquired = !0);
-    }).catch(() => {
-      revision === escapeLockRevision && (escapeLockRequested = !1, escapeLockAcquired = !1, options.onError?.("This browser could not lock keyboard Escape while fullscreen."));
-    });
-  }, scrollKeys = /* @__PURE__ */ new Set([
-    "Tab",
-    "ArrowUp",
-    "ArrowDown",
-    "ArrowLeft",
-    "ArrowRight",
-    "PageUp",
-    "PageDown",
-    "Home",
-    "End"
-  ]), browserShortcutKeys = /* @__PURE__ */ new Set(["F1", "F5", "F11", "F12", "Backspace", "BrowserBack", "BrowserForward"]), isFullscreenGateVisible = () => !!(fullscreenGate && !fullscreenGate.hidden), isFullscreenButtonTarget = (target) => target instanceof Node && !!fullscreenButton?.contains(target), blockGameplayInputBehindGate = (event) => {
-    if (isFullscreenGateVisible()) {
-      if (!needsFullscreen() && event.key === "Escape") {
-        fullscreenGate && (fullscreenGate.hidden = !0), canvas2.focus({ preventScroll: !0 }), event.preventDefault(), event.stopImmediatePropagation();
-        return;
-      }
-      if (!(event.key === "Escape" && event.type === "keyup" && escapeExitAwaitingKeyUp)) {
-        if (isFullscreenButtonTarget(event.target) && (event.key === "Enter" || event.key === " ")) {
-          event.stopPropagation(), event.stopImmediatePropagation();
-          return;
-        }
-        if (!(browserShortcutKeys.has(event.key) || event.shiftKey && event.key === "F10")) {
-          if (event.ctrlKey || event.metaKey || event.altKey) {
-            event.stopPropagation(), event.stopImmediatePropagation();
-            return;
-          }
-          event.preventDefault(), event.stopPropagation(), event.stopImmediatePropagation();
-        }
-      }
-    }
-  }, blockWheelBehindGate = (event) => {
-    isFullscreenGateVisible() && (!event.ctrlKey && !event.metaKey && !event.altKey && event.preventDefault(), event.stopPropagation(), event.stopImmediatePropagation());
-  }, onKeyDown = (event) => {
-    if (!(needsFullscreen() && fullscreenGate && !fullscreenGate.hidden) && !(document.activeElement !== canvas2 && document.pointerLockElement !== canvas2)) {
-      if (scrollKeys.has(event.key) && event.preventDefault(), event.isTrusted && !event.repeat && event.key !== "Escape" && !browserShortcutKeys.has(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey && requestCanvasCapture(!1), event.key === "Escape") {
-        if (event.repeat) {
-          event.stopPropagation(), event.stopImmediatePropagation();
-          return;
-        }
-        lastEscapePress = performance.now();
-      }
-      event.key === "Escape" && escapeLockAcquired && (event.preventDefault(), escapeHeldTimer === void 0 && (escapeHeldTimer = window.setTimeout(() => {
-        escapeHeldTimer = void 0, escapeExitAwaitingKeyUp = !0, keyboard?.unlock?.(), escapeLockRequested = !1, escapeLockAcquired = !1, ++escapeLockRevision, document.pointerLockElement === canvas2 && document.exitPointerLock(), document.fullscreenElement && document.exitFullscreen();
-      }, 2e3)));
-    }
-  }, onKeyUp = (event) => {
-    if (event.key === "Escape" && escapeExitAwaitingKeyUp) {
-      escapeExitAwaitingKeyUp = !1, isFullscreenGateVisible() && fullscreenButton?.focus();
-      return;
-    }
-    event.key === "Escape" && escapeHeldTimer !== void 0 && (window.clearTimeout(escapeHeldTimer), escapeHeldTimer = void 0);
-  }, onWheel = (event) => {
-    event.target instanceof Element && event.target.closest("dialog[open]") || event.preventDefault();
-  }, onRelativeMouseIntent = (event) => {
-    relativeMouseWanted = event.detail?.enabled === !0, document.documentElement.dataset.doom3RelativeMouse = relativeMouseWanted ? "1" : "0", relativeMouseWanted ? requestCanvasCapture(!document.fullscreenElement) : (clearPointerLockRetry(), unlockFallbackTimer !== void 0 && window.clearTimeout(unlockFallbackTimer), unlockFallbackTimer = void 0, document.pointerLockElement === canvas2 && document.exitPointerLock());
-  }, requestCanvasCapture = (requireActiveGesture) => {
-    if (document.documentElement.dataset.doom3DomPointerLockReady !== "1" || !relativeMouseWanted || pointerLockRetryPending || document.pointerLockElement === canvas2 || document.documentElement.dataset.doom3InputReady !== "1" || document.documentElement.dataset.doom3Exited === "1" || !document.hasFocus() || document.activeElement !== canvas2 || isFullscreenGateVisible() || needsFullscreen() && !document.fullscreenElement || requireActiveGesture && navigator.userActivation?.isActive !== !0) return;
-    let requestGeneration = ++pointerLockRequestGeneration;
-    pointerLockRetryPending = !0, pointerLockRetryTimer = window.setTimeout(() => {
-      clearPointerLockRetry(requestGeneration);
-    }, 2e3);
-    try {
-      let request2 = canvas2.requestPointerLock();
-      request2 && typeof request2.catch == "function" && (pointerLockRequestReturnsPromise = !0, request2.catch(() => {
-        clearPointerLockRetry(requestGeneration);
-      }));
-    } catch {
-      clearPointerLockRetry(requestGeneration);
-    }
-  }, onCanvasPointerDown = (event) => {
-    if (!(!event.isTrusted || !relativeMouseWanted || needsFullscreen() && !document.fullscreenElement || isFullscreenGateVisible() || document.pointerLockElement === canvas2) && !pointerLockRetryPending) {
-      if (document.documentElement.dataset.doom3DomPointerLockReady === "1") {
-        focusGameCanvas(), requestCanvasCapture(!1);
-        return;
-      }
-      pointerLockRetryPending = !0, pointerLockRetryTimer = window.setTimeout(() => {
-        pointerLockRetryPending = !1, pointerLockRetryTimer = void 0, relativeMouseWanted && document.pointerLockElement !== canvas2 && options.onError?.("SDL did not regain pointer lock after the click. Click the game area to retry.");
-      }, 2e3);
-    }
-  }, clearPointerLockRetry = (requestGeneration) => {
-    requestGeneration !== void 0 && requestGeneration !== pointerLockRequestGeneration || (pointerLockRetryPending = !1, pointerLockRetryTimer !== void 0 && (window.clearTimeout(pointerLockRetryTimer), pointerLockRetryTimer = void 0));
-  }, onPointerLockChange = () => {
-    let locked = document.pointerLockElement === canvas2;
-    if (locked && (clearPointerLockRetry(), unlockFallbackTimer !== void 0 && window.clearTimeout(unlockFallbackTimer), unlockFallbackTimer = void 0, document.documentElement.dataset.doom3DomPointerLockReady === "1" && (!relativeMouseWanted || document.documentElement.dataset.doom3InputReady !== "1" || document.documentElement.dataset.doom3Exited === "1"))) {
-      pointerWasLocked = !1, document.exitPointerLock();
-      return;
-    }
-    pointerWasLocked && !locked && (unlockFallbackTimer !== void 0 && window.clearTimeout(unlockFallbackTimer), unlockFallbackTimer = void 0, cancelEscapeHold(), restoreCanvasFocus = !0, focusGameCanvas(), !escapeExitAwaitingKeyUp && performance.now() >= ignoreUnlockUntil && document.documentElement.dataset.doom3DisplayTransition !== "1" && (unlockFallbackTimer = window.setTimeout(() => {
-      if (unlockFallbackTimer = void 0, focusGameCanvas(), performance.now() >= ignoreUnlockUntil && relativeMouseWanted && !document.pointerLockElement && document.hasFocus() && document.documentElement.dataset.doom3InputReady === "1" && performance.now() - lastEscapePress > 250 && !isFullscreenGateVisible()) {
-        let key = { key: "Escape", code: "Escape", keyCode: 27, bubbles: !0 };
-        canvas2.dispatchEvent(new KeyboardEvent("keydown", key)), canvas2.dispatchEvent(new KeyboardEvent("keyup", key));
-      }
-    }, 50))), pointerWasLocked = locked;
-  }, cancelEscapeHold = () => {
-    escapeHeldTimer !== void 0 && window.clearTimeout(escapeHeldTimer), escapeHeldTimer = void 0;
-  }, onBlur = () => {
-    restoreCanvasFocus = document.activeElement === canvas2 || pointerWasLocked, cancelEscapeHold(), escapeExitAwaitingKeyUp = !1;
-  }, onFocus = () => {
-    restoreCanvasFocus && focusGameCanvas(), restoreCanvasFocus = !1;
-  }, onPointerLockError = (event) => {
-    if (!pointerLockRetryPending || pointerLockRequestReturnsPromise) return;
-    let errorEvent = event, name = errorEvent.error?.name ?? errorEvent.name ?? event.type, message = errorEvent.error?.message ?? errorEvent.message ?? "The browser did not expose an error message.";
-    console.warn(`[DOOM 3 browser controls] SDL pointer lock retry failed (${name}): ${message}`, event), clearPointerLockRetry(), options.onError?.(`Pointer lock failed (${name}): ${message}`);
-  }, onFullscreenChange = () => {
-    document.documentElement.dataset.doom3DisplayTransition === "1" && onDisplayTransition(), document.fullscreenElement ? (fullscreenGate && (fullscreenGate.hidden = !0), requestEscapeLock()) : escapeLockRequested && (keyboard?.unlock?.(), escapeLockRequested = !1, escapeLockAcquired = !1, ++escapeLockRevision, cancelEscapeHold()), needsFullscreen() && !document.fullscreenElement && fullscreenGate && (fullscreenGate.hidden = !1, escapeExitAwaitingKeyUp || fullscreenButton?.focus()), document.hasFocus() && !isFullscreenGateVisible() && canvas2.focus({ preventScroll: !0 }), document.fullscreenElement && relativeMouseWanted && requestCanvasCapture(!1);
-  }, enterFullscreen = () => {
-    let fullscreenTarget = document.documentElement;
-    if (!fullscreenTarget.requestFullscreen) {
-      let message = "Fullscreen is unavailable in this browser.";
-      fullscreenMessage && (fullscreenMessage.textContent = message), options.onError?.(message);
-      return;
-    }
-    fullscreenTarget.requestFullscreen().then(() => {
-      canvas2.focus(), requestEscapeLock();
-    }).catch(() => {
-      let message = "The browser could not enter fullscreen. Allow fullscreen for this site and try again.";
-      fullscreenMessage && (fullscreenMessage.textContent = message), options.onError?.(message);
-    });
-  }, continueWindowed = () => {
-    fullscreenGate && (fullscreenGate.hidden = !0), canvas2.focus({ preventScroll: !0 });
-  };
-  return canvas2.addEventListener("keydown", onKeyDown, !0), canvas2.addEventListener("keyup", onKeyUp, !0), canvas2.addEventListener("wheel", onWheel, { capture: !0, passive: !1 }), document.addEventListener("wheel", onWheel, { capture: !0, passive: !1 }), document.addEventListener("keydown", blockGameplayInputBehindGate, !0), document.addEventListener("keyup", blockGameplayInputBehindGate, !0), document.addEventListener("keypress", blockGameplayInputBehindGate, !0), document.addEventListener("wheel", blockWheelBehindGate, { capture: !0, passive: !1 }), document.addEventListener("fullscreenchange", onFullscreenChange), document.addEventListener("doom3-display-transition", onDisplayTransition), document.addEventListener("doom3-relative-mouse", onRelativeMouseIntent), canvas2.addEventListener("pointerdown", onCanvasPointerDown, !0), document.addEventListener("pointerlockchange", onPointerLockChange), document.addEventListener("pointerlockerror", onPointerLockError), window.addEventListener("blur", onBlur), window.addEventListener("focus", onFocus), fullscreenButton?.addEventListener("click", enterFullscreen), windowedButton?.addEventListener("click", continueWindowed), needsFullscreen() && !document.fullscreenElement && fullscreenGate && (fullscreenGate.hidden = !1, fullscreenButton?.focus()), requestEscapeLock(), () => {
-    canvas2.removeEventListener("keydown", onKeyDown, !0), canvas2.removeEventListener("keyup", onKeyUp, !0), canvas2.removeEventListener("wheel", onWheel, !0), document.removeEventListener("wheel", onWheel, !0), document.removeEventListener("keydown", blockGameplayInputBehindGate, !0), document.removeEventListener("keyup", blockGameplayInputBehindGate, !0), document.removeEventListener("keypress", blockGameplayInputBehindGate, !0), document.removeEventListener("wheel", blockWheelBehindGate, !0), document.removeEventListener("fullscreenchange", onFullscreenChange), document.removeEventListener("doom3-display-transition", onDisplayTransition), document.removeEventListener("doom3-relative-mouse", onRelativeMouseIntent), canvas2.removeEventListener("pointerdown", onCanvasPointerDown, !0), document.removeEventListener("pointerlockchange", onPointerLockChange), document.removeEventListener("pointerlockerror", onPointerLockError), window.removeEventListener("blur", onBlur), window.removeEventListener("focus", onFocus), fullscreenButton?.removeEventListener("click", enterFullscreen), windowedButton?.removeEventListener("click", continueWindowed), escapeHeldTimer !== void 0 && window.clearTimeout(escapeHeldTimer), unlockFallbackTimer !== void 0 && window.clearTimeout(unlockFallbackTimer), clearPointerLockRetry(), escapeLockRequested && keyboard?.unlock?.(), ++escapeLockRevision, escapeLockRequested = !1, escapeLockAcquired = !1;
-  };
-}
-
 // doom3-page/src/opfsCache.ts
 var META_FILE = ".bfg_meta.json", OPFS_PERM_DIR = "permanent", OPFS_MAP_CACHE_DIR = "map-cache", ASSET_CACHE_LOCK_NAME = "doom3-bfg-asset-cache-v1";
 async function withAssetCacheLock(mode, callback, ifAvailable = !1) {
@@ -168,8 +18,8 @@ async function getOpfsRoot() {
     throw new Error("Origin Private File System (OPFS) is not supported in this browser.");
   return await navigator.storage.getDirectory();
 }
-async function getOpfsSubdir(root, dirName, create = !0) {
-  return await root.getDirectoryHandle(dirName, { create });
+async function getOpfsSubdir(root2, dirName, create = !0) {
+  return await root2.getDirectoryHandle(dirName, { create });
 }
 async function readStoredMeta(dir) {
   try {
@@ -183,10 +33,10 @@ async function writeStoredMeta(dir, meta) {
   let writable = await (await dir.getFileHandle(META_FILE, { create: !0 })).createWritable();
   await writable.write(JSON.stringify(meta)), await writable.close();
 }
-async function verifyOpfsFileExistsAndSize(root, relativePath, expectedSize) {
+async function verifyOpfsFileExistsAndSize(root2, relativePath, expectedSize) {
   let parts = relativePath.split("/").filter(Boolean), filename = parts.pop();
   if (!filename) return !1;
-  let current = root;
+  let current = root2;
   for (let part of parts)
     try {
       current = await current.getDirectoryHandle(part);
@@ -199,22 +49,22 @@ async function verifyOpfsFileExistsAndSize(root, relativePath, expectedSize) {
     return !1;
   }
 }
-async function ensureOpfsParentDirectories(root, relativePath) {
+async function ensureOpfsParentDirectories(root2, relativePath) {
   let parts = relativePath.split("/").filter(Boolean), filename = parts.pop();
   if (!filename)
     throw new Error(`Invalid file path: ${relativePath}`);
-  let current = root;
+  let current = root2;
   for (let part of parts)
     current = await current.getDirectoryHandle(part, { create: !0 });
   return { dirHandle: current, filename };
 }
-async function streamFileToOpfs(root, relativePath, url, onChunk, signal, expectedSize) {
+async function streamFileToOpfs(root2, relativePath, url, onChunk, signal, expectedSize) {
   let resp = await fetch(url, { ...signal ? { signal } : {}, cache: "no-store" });
   if (!resp.ok)
     throw new Error(`Failed to download ${relativePath}: ${resp.status} ${resp.statusText}`);
   if (!resp.body)
     throw new Error(`Download body empty for ${relativePath}`);
-  let { dirHandle, filename } = await ensureOpfsParentDirectories(root, relativePath), hadExistingFile = !1;
+  let { dirHandle, filename } = await ensureOpfsParentDirectories(root2, relativePath), hadExistingFile = !1;
   try {
     await dirHandle.getFileHandle(filename), hadExistingFile = !0;
   } catch {
@@ -259,16 +109,16 @@ async function streamFileToOpfs(root, relativePath, url, onChunk, signal, expect
       }
       if (!hadExistingFile)
         try {
-          await deleteOpfsFile(root, relativePath);
+          await deleteOpfsFile(root2, relativePath);
         } catch {
         }
     }
   }
 }
-async function deleteOpfsFile(root, relativePath) {
+async function deleteOpfsFile(root2, relativePath) {
   let parts = relativePath.split("/").filter(Boolean), filename = parts.pop();
   if (!filename) return;
-  let stack = [], current = root;
+  let stack = [], current = root2;
   for (let part of parts)
     try {
       let next = await current.getDirectoryHandle(part);
@@ -345,7 +195,7 @@ function throwIfAborted(signal) {
     throw signal.reason instanceof Error ? signal.reason : new DOMException("Asset cache operation aborted.", "AbortError");
 }
 async function cacheAllMapArchives(options) {
-  let entries = mapEntriesFromManifest(options.manifest), root = await getOpfsRoot(), mapCacheRoot = await getOpfsSubdir(root, OPFS_MAP_CACHE_DIR, !0);
+  let entries = mapEntriesFromManifest(options.manifest), root2 = await getOpfsRoot(), mapCacheRoot = await getOpfsSubdir(root2, OPFS_MAP_CACHE_DIR, !0);
   return await withAssetCacheLock("exclusive", async () => {
     throwIfAborted(options.signal);
     let storedMeta = await readStoredMeta(mapCacheRoot) ?? {
@@ -408,10 +258,10 @@ async function cacheAllMapArchives(options) {
     };
   });
 }
-async function fileMatches(root, path, expectedSize) {
+async function fileMatches(root2, path, expectedSize) {
   let parts = path.split("/"), filename = parts.pop();
   if (!filename) return !1;
-  let current = root;
+  let current = root2;
   for (let part of parts)
     try {
       current = await current.getDirectoryHandle(part);
@@ -425,12 +275,12 @@ async function fileMatches(root, path, expectedSize) {
   }
 }
 async function clearAssetCache() {
-  let root = await getOpfsRoot();
+  let root2 = await getOpfsRoot();
   return await withAssetCacheLock("exclusive", async () => {
     let removedDirectories = [];
     for (let name of [OPFS_PERM_DIR, OPFS_MAP_CACHE_DIR])
       try {
-        await root.removeEntry(name, { recursive: !0 }), removedDirectories.push(name);
+        await root2.removeEntry(name, { recursive: !0 }), removedDirectories.push(name);
       } catch (error) {
         if (!(error instanceof DOMException && error.name === "NotFoundError")) throw error;
       }
@@ -1985,10 +1835,10 @@ async function applyPendingAssetClear() {
         let request2 = indexedDB.deleteDatabase("/doom3_save_data");
         request2.onsuccess = () => resolve(), request2.onerror = () => reject(request2.error), request2.onblocked = () => reject(new Error("Another game tab is using your profile. Close it and reload."));
       });
-      let root = await navigator.storage.getDirectory();
+      let root2 = await navigator.storage.getDirectory();
       for (let name of ["permanent", "map-cache", "sessions"])
         try {
-          await root.removeEntry(name, { recursive: !0 });
+          await root2.removeEntry(name, { recursive: !0 });
         } catch (error) {
           if (!(error instanceof DOMException && error.name === "NotFoundError")) throw error;
         }
@@ -2160,6 +2010,185 @@ refreshAudioDevices();
 refreshStorage();
 publishDisplaySize();
 probeDisplayRefresh();
+
+// doom3-page/src/piKeys.ts
+var root = document.documentElement;
+function tap(code, keyCode) {
+  let target = document.activeElement ?? document, send = (type) => target.dispatchEvent(new KeyboardEvent(type, {
+    code,
+    key: code,
+    keyCode,
+    which: keyCode,
+    bubbles: !0,
+    cancelable: !0
+  }));
+  send("keydown"), window.setTimeout(() => send("keyup"), 60);
+}
+var keys = {
+  ".": { run: () => tap("Escape", 27) },
+  // The game's own keys for them; F5 pressed for real reloads the page. Only while the game holds the mouse: in a menu
+  // they are typed, as in a save's name.
+  ";": { run: () => tap("F5", 116), playing: !0 },
+  "'": { run: () => tap("F9", 120), playing: !0 },
+  "/": { run: () => {
+    setFullscreen(!document.fullscreenElement, !1).catch(() => {
+    });
+  } }
+};
+window.addEventListener("keydown", (event) => {
+  let key = keys[event.key];
+  !key || root.dataset.doom3InGame !== "1" || event.ctrlKey || event.altKey || event.metaKey || event.target instanceof HTMLInputElement || key.playing && root.dataset.doom3RelativeMouse !== "1" || (event.preventDefault(), event.stopImmediatePropagation(), event.repeat || key.run());
+}, !0);
+
+// doom3-page/src/pi.ts
+var gameUrl = (what) => new URL(`game/${what}`, document.baseURI).href, noTrace = (_what) => Promise.resolve();
+
+// doom3-page/src/offlineShell.ts
+async function initializeOfflineShell() {
+}
+async function prepareOfflineEngine(engineUrl) {
+}
+
+// doom3-page/src/browserControls.ts
+function installBrowserControls(canvas2, options = {}) {
+  let needsFullscreen = () => typeof options.requireFullscreen == "function" ? options.requireFullscreen() : !!options.requireFullscreen, fullscreenGate = document.getElementById("fullscreen-gate"), fullscreenButton = document.getElementById("fullscreen-enter"), windowedButton = document.getElementById("fullscreen-windowed"), fullscreenMessage = document.getElementById("fullscreen-message"), keyboard = navigator.keyboard, escapeHeldTimer, escapeLockRequested = !1, escapeLockAcquired = !1, escapeLockRevision = 0, escapeExitAwaitingKeyUp = !1, lastEscapePress = -1 / 0, ignoreUnlockUntil = 0, onDisplayTransition = () => {
+    ignoreUnlockUntil = performance.now() + 1200, unlockFallbackTimer !== void 0 && window.clearTimeout(unlockFallbackTimer), unlockFallbackTimer = void 0, cancelEscapeHold();
+  }, pointerWasLocked = document.pointerLockElement === canvas2, unlockFallbackTimer, relativeMouseWanted = document.documentElement.dataset.doom3RelativeMouse === "1", pointerLockRetryPending = !1, pointerLockRetryTimer, pointerLockRequestGeneration = 0, pointerLockRequestReturnsPromise = !1, restoreCanvasFocus = !1, focusGameCanvas = () => {
+    document.hasFocus() && !isFullscreenGateVisible() && document.documentElement.dataset.doom3Exited !== "1" && canvas2.focus({ preventScroll: !0 });
+  }, requestEscapeLock = () => {
+    if (!document.fullscreenElement || !keyboard?.lock || escapeLockRequested) return;
+    escapeLockRequested = !0;
+    let revision = ++escapeLockRevision;
+    keyboard.lock(["Escape", "Tab"]).catch(() => keyboard.lock?.(["Escape"])).then(() => {
+      revision === escapeLockRevision && document.fullscreenElement && (escapeLockAcquired = !0);
+    }).catch(() => {
+      revision === escapeLockRevision && (escapeLockRequested = !1, escapeLockAcquired = !1, options.onError?.("This browser could not lock keyboard Escape while fullscreen."));
+    });
+  }, scrollKeys = /* @__PURE__ */ new Set([
+    "Tab",
+    "ArrowUp",
+    "ArrowDown",
+    "ArrowLeft",
+    "ArrowRight",
+    "PageUp",
+    "PageDown",
+    "Home",
+    "End"
+  ]), browserShortcutKeys = /* @__PURE__ */ new Set(["F1", "F5", "F11", "F12", "Backspace", "BrowserBack", "BrowserForward"]), isFullscreenGateVisible = () => !!(fullscreenGate && !fullscreenGate.hidden), isFullscreenButtonTarget = (target) => target instanceof Node && !!fullscreenButton?.contains(target), blockGameplayInputBehindGate = (event) => {
+    if (isFullscreenGateVisible()) {
+      if (!needsFullscreen() && event.key === "Escape") {
+        fullscreenGate && (fullscreenGate.hidden = !0), canvas2.focus({ preventScroll: !0 }), event.preventDefault(), event.stopImmediatePropagation();
+        return;
+      }
+      if (!(event.key === "Escape" && event.type === "keyup" && escapeExitAwaitingKeyUp)) {
+        if (isFullscreenButtonTarget(event.target) && (event.key === "Enter" || event.key === " ")) {
+          event.stopPropagation(), event.stopImmediatePropagation();
+          return;
+        }
+        if (!(browserShortcutKeys.has(event.key) || event.shiftKey && event.key === "F10")) {
+          if (event.ctrlKey || event.metaKey || event.altKey) {
+            event.stopPropagation(), event.stopImmediatePropagation();
+            return;
+          }
+          event.preventDefault(), event.stopPropagation(), event.stopImmediatePropagation();
+        }
+      }
+    }
+  }, blockWheelBehindGate = (event) => {
+    isFullscreenGateVisible() && (!event.ctrlKey && !event.metaKey && !event.altKey && event.preventDefault(), event.stopPropagation(), event.stopImmediatePropagation());
+  }, onKeyDown = (event) => {
+    if (!(needsFullscreen() && fullscreenGate && !fullscreenGate.hidden) && !(document.activeElement !== canvas2 && document.pointerLockElement !== canvas2)) {
+      if (scrollKeys.has(event.key) && event.preventDefault(), event.isTrusted && !event.repeat && event.key !== "Escape" && !browserShortcutKeys.has(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey && requestCanvasCapture(!1), event.key === "Escape") {
+        if (event.repeat) {
+          event.stopPropagation(), event.stopImmediatePropagation();
+          return;
+        }
+        lastEscapePress = performance.now();
+      }
+      event.key === "Escape" && escapeLockAcquired && (event.preventDefault(), escapeHeldTimer === void 0 && (escapeHeldTimer = window.setTimeout(() => {
+        escapeHeldTimer = void 0, escapeExitAwaitingKeyUp = !0, keyboard?.unlock?.(), escapeLockRequested = !1, escapeLockAcquired = !1, ++escapeLockRevision, document.pointerLockElement === canvas2 && document.exitPointerLock(), document.fullscreenElement && document.exitFullscreen();
+      }, 2e3)));
+    }
+  }, onKeyUp = (event) => {
+    if (event.key === "Escape" && escapeExitAwaitingKeyUp) {
+      escapeExitAwaitingKeyUp = !1, isFullscreenGateVisible() && fullscreenButton?.focus();
+      return;
+    }
+    event.key === "Escape" && escapeHeldTimer !== void 0 && (window.clearTimeout(escapeHeldTimer), escapeHeldTimer = void 0);
+  }, onWheel = (event) => {
+    event.target instanceof Element && event.target.closest("dialog[open]") || event.preventDefault();
+  }, onRelativeMouseIntent = (event) => {
+    relativeMouseWanted = event.detail?.enabled === !0, document.documentElement.dataset.doom3RelativeMouse = relativeMouseWanted ? "1" : "0", relativeMouseWanted ? requestCanvasCapture(!document.fullscreenElement) : (clearPointerLockRetry(), unlockFallbackTimer !== void 0 && window.clearTimeout(unlockFallbackTimer), unlockFallbackTimer = void 0, document.pointerLockElement === canvas2 && document.exitPointerLock());
+  }, requestCanvasCapture = (requireActiveGesture) => {
+    if (document.documentElement.dataset.doom3DomPointerLockReady !== "1" || !relativeMouseWanted || pointerLockRetryPending || document.pointerLockElement === canvas2 || document.documentElement.dataset.doom3InputReady !== "1" || document.documentElement.dataset.doom3Exited === "1" || !document.hasFocus() || document.activeElement !== canvas2 || isFullscreenGateVisible() || needsFullscreen() && !document.fullscreenElement || requireActiveGesture && navigator.userActivation?.isActive !== !0) return;
+    let requestGeneration = ++pointerLockRequestGeneration;
+    pointerLockRetryPending = !0, pointerLockRetryTimer = window.setTimeout(() => {
+      clearPointerLockRetry(requestGeneration);
+    }, 2e3);
+    try {
+      let request2 = canvas2.requestPointerLock();
+      request2 && typeof request2.catch == "function" && (pointerLockRequestReturnsPromise = !0, request2.catch(() => {
+        clearPointerLockRetry(requestGeneration);
+      }));
+    } catch {
+      clearPointerLockRetry(requestGeneration);
+    }
+  }, onCanvasPointerDown = (event) => {
+    if (!(!event.isTrusted || !relativeMouseWanted || needsFullscreen() && !document.fullscreenElement || isFullscreenGateVisible() || document.pointerLockElement === canvas2) && !pointerLockRetryPending) {
+      if (document.documentElement.dataset.doom3DomPointerLockReady === "1") {
+        focusGameCanvas(), requestCanvasCapture(!1);
+        return;
+      }
+      pointerLockRetryPending = !0, pointerLockRetryTimer = window.setTimeout(() => {
+        pointerLockRetryPending = !1, pointerLockRetryTimer = void 0, relativeMouseWanted && document.pointerLockElement !== canvas2 && options.onError?.("SDL did not regain pointer lock after the click. Click the game area to retry.");
+      }, 2e3);
+    }
+  }, clearPointerLockRetry = (requestGeneration) => {
+    requestGeneration !== void 0 && requestGeneration !== pointerLockRequestGeneration || (pointerLockRetryPending = !1, pointerLockRetryTimer !== void 0 && (window.clearTimeout(pointerLockRetryTimer), pointerLockRetryTimer = void 0));
+  }, onPointerLockChange = () => {
+    let locked = document.pointerLockElement === canvas2;
+    if (locked && (clearPointerLockRetry(), unlockFallbackTimer !== void 0 && window.clearTimeout(unlockFallbackTimer), unlockFallbackTimer = void 0, document.documentElement.dataset.doom3DomPointerLockReady === "1" && (!relativeMouseWanted || document.documentElement.dataset.doom3InputReady !== "1" || document.documentElement.dataset.doom3Exited === "1"))) {
+      pointerWasLocked = !1, document.exitPointerLock();
+      return;
+    }
+    pointerWasLocked && !locked && (unlockFallbackTimer !== void 0 && window.clearTimeout(unlockFallbackTimer), unlockFallbackTimer = void 0, cancelEscapeHold(), restoreCanvasFocus = !0, focusGameCanvas(), !escapeExitAwaitingKeyUp && performance.now() >= ignoreUnlockUntil && document.documentElement.dataset.doom3DisplayTransition !== "1" && (unlockFallbackTimer = window.setTimeout(() => {
+      if (unlockFallbackTimer = void 0, focusGameCanvas(), performance.now() >= ignoreUnlockUntil && relativeMouseWanted && !document.pointerLockElement && document.hasFocus() && document.documentElement.dataset.doom3InputReady === "1" && performance.now() - lastEscapePress > 250 && !isFullscreenGateVisible()) {
+        let key = { key: "Escape", code: "Escape", keyCode: 27, bubbles: !0 };
+        canvas2.dispatchEvent(new KeyboardEvent("keydown", key)), canvas2.dispatchEvent(new KeyboardEvent("keyup", key));
+      }
+    }, 50))), pointerWasLocked = locked;
+  }, cancelEscapeHold = () => {
+    escapeHeldTimer !== void 0 && window.clearTimeout(escapeHeldTimer), escapeHeldTimer = void 0;
+  }, onBlur = () => {
+    restoreCanvasFocus = document.activeElement === canvas2 || pointerWasLocked, cancelEscapeHold(), escapeExitAwaitingKeyUp = !1;
+  }, onFocus = () => {
+    restoreCanvasFocus && focusGameCanvas(), restoreCanvasFocus = !1;
+  }, onPointerLockError = (event) => {
+    if (!pointerLockRetryPending || pointerLockRequestReturnsPromise) return;
+    let errorEvent = event, name = errorEvent.error?.name ?? errorEvent.name ?? event.type, message = errorEvent.error?.message ?? errorEvent.message ?? "The browser did not expose an error message.";
+    console.warn(`[DOOM 3 browser controls] SDL pointer lock retry failed (${name}): ${message}`, event), clearPointerLockRetry(), options.onError?.(`Pointer lock failed (${name}): ${message}`);
+  }, onFullscreenChange = () => {
+    document.documentElement.dataset.doom3DisplayTransition === "1" && onDisplayTransition(), document.fullscreenElement ? (fullscreenGate && (fullscreenGate.hidden = !0), requestEscapeLock()) : escapeLockRequested && (keyboard?.unlock?.(), escapeLockRequested = !1, escapeLockAcquired = !1, ++escapeLockRevision, cancelEscapeHold()), needsFullscreen() && !document.fullscreenElement && fullscreenGate && (fullscreenGate.hidden = !1, escapeExitAwaitingKeyUp || fullscreenButton?.focus()), document.hasFocus() && !isFullscreenGateVisible() && canvas2.focus({ preventScroll: !0 }), document.fullscreenElement && relativeMouseWanted && requestCanvasCapture(!1);
+  }, enterFullscreen = () => {
+    let fullscreenTarget = document.documentElement;
+    if (!fullscreenTarget.requestFullscreen) {
+      let message = "Fullscreen is unavailable in this browser.";
+      fullscreenMessage && (fullscreenMessage.textContent = message), options.onError?.(message);
+      return;
+    }
+    fullscreenTarget.requestFullscreen().then(() => {
+      canvas2.focus(), requestEscapeLock();
+    }).catch(() => {
+      let message = "The browser could not enter fullscreen. Allow fullscreen for this site and try again.";
+      fullscreenMessage && (fullscreenMessage.textContent = message), options.onError?.(message);
+    });
+  }, continueWindowed = () => {
+    fullscreenGate && (fullscreenGate.hidden = !0), canvas2.focus({ preventScroll: !0 });
+  };
+  return canvas2.addEventListener("keydown", onKeyDown, !0), canvas2.addEventListener("keyup", onKeyUp, !0), canvas2.addEventListener("wheel", onWheel, { capture: !0, passive: !1 }), document.addEventListener("wheel", onWheel, { capture: !0, passive: !1 }), document.addEventListener("keydown", blockGameplayInputBehindGate, !0), document.addEventListener("keyup", blockGameplayInputBehindGate, !0), document.addEventListener("keypress", blockGameplayInputBehindGate, !0), document.addEventListener("wheel", blockWheelBehindGate, { capture: !0, passive: !1 }), document.addEventListener("fullscreenchange", onFullscreenChange), document.addEventListener("doom3-display-transition", onDisplayTransition), document.addEventListener("doom3-relative-mouse", onRelativeMouseIntent), canvas2.addEventListener("pointerdown", onCanvasPointerDown, !0), document.addEventListener("pointerlockchange", onPointerLockChange), document.addEventListener("pointerlockerror", onPointerLockError), window.addEventListener("blur", onBlur), window.addEventListener("focus", onFocus), fullscreenButton?.addEventListener("click", enterFullscreen), windowedButton?.addEventListener("click", continueWindowed), needsFullscreen() && !document.fullscreenElement && fullscreenGate && (fullscreenGate.hidden = !1, fullscreenButton?.focus()), requestEscapeLock(), () => {
+    canvas2.removeEventListener("keydown", onKeyDown, !0), canvas2.removeEventListener("keyup", onKeyUp, !0), canvas2.removeEventListener("wheel", onWheel, !0), document.removeEventListener("wheel", onWheel, !0), document.removeEventListener("keydown", blockGameplayInputBehindGate, !0), document.removeEventListener("keyup", blockGameplayInputBehindGate, !0), document.removeEventListener("keypress", blockGameplayInputBehindGate, !0), document.removeEventListener("wheel", blockWheelBehindGate, !0), document.removeEventListener("fullscreenchange", onFullscreenChange), document.removeEventListener("doom3-display-transition", onDisplayTransition), document.removeEventListener("doom3-relative-mouse", onRelativeMouseIntent), canvas2.removeEventListener("pointerdown", onCanvasPointerDown, !0), document.removeEventListener("pointerlockchange", onPointerLockChange), document.removeEventListener("pointerlockerror", onPointerLockError), window.removeEventListener("blur", onBlur), window.removeEventListener("focus", onFocus), fullscreenButton?.removeEventListener("click", enterFullscreen), windowedButton?.removeEventListener("click", continueWindowed), escapeHeldTimer !== void 0 && window.clearTimeout(escapeHeldTimer), unlockFallbackTimer !== void 0 && window.clearTimeout(unlockFallbackTimer), clearPointerLockRetry(), escapeLockRequested && keyboard?.unlock?.(), ++escapeLockRevision, escapeLockRequested = !1, escapeLockAcquired = !1;
+  };
+}
 
 // doom3-page/src/gameDataValidator.ts
 var REQUIRED_ROOT_RESOURCES = [
@@ -2340,7 +2369,9 @@ function showGameExit(crashed = !1) {
 playAgainButton.addEventListener("click", () => {
   window.location.reload();
 });
-document.addEventListener("doom3-game-exit", () => showGameExit());
+document.addEventListener("doom3-game-exit", () => {
+  showGameExit(), window.parent !== window && window.setTimeout(() => window.parent.postMessage({ type: "doom-roam:quit" }, location.origin), 1500);
+});
 function updateLoadingProgress(percent, status, detail = "") {
   if (gameHasExited) return;
   let boundedPercent = Math.min(100, Math.max(0, percent));

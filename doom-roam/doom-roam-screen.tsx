@@ -74,6 +74,7 @@ function Games({
 	useEffect(() => {
 		const hear = (event: MessageEvent) => {
 			if (event.source === null || event.source !== frame.current?.contentWindow) return;
+			if (event.data?.type === "doom-roam:quit") setPlaying(undefined);
 			if (event.data?.type !== "doom-roam:isolated" || event.data.isolated === true) return;
 			setBlocked(true);
 			setPlaying(undefined);
@@ -94,6 +95,7 @@ function Games({
 					title={playing.title}
 				/>
 				<div className={styles.bar}>
+					<span>{t("keys")}</span>
 					<Button hierarchy="tertiary" onClick={() => setPlaying(undefined)}>
 						{t("back")}
 					</Button>

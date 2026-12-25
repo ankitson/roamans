@@ -454,8 +454,13 @@
     // atexit runtime teardown on older browsers. Goes through the
     // serializer so it coalesces with any periodic-interval sync already
     // mid-flight.
-    syncSavesToIDB();
+    const synced = syncSavesToIDB();
     showExitPanel(code, reason);
+    // Pi: quit from the game's own menu, the page around this frame shows its games again.
+    if (window.parent !== window && (code === 0 || reason === 'quit')) {
+      // The engine ends meanwhile, and with it, maybe, the word that they are written: a second is enough for that.
+      Promise.race([synced, new Promise((done) => setTimeout(done, 1000))]).then(() => window.parent.postMessage({ type: 'doom-roam:quit' }, location.origin));
+    }
   };
 
   Module.onExit = function (code) {
@@ -898,7 +903,7 @@
     saidTimer = setTimeout(() => { $('piSaved').textContent = ''; }, 3000);
   }
 
-  $('piSaveBtn').addEventListener('click', async () => {
+  async function quickSave() {
     if (!state.launched || state.exited) return;
     const before = quickSavedAt();
     runInEngine('closemenu');
@@ -914,15 +919,58 @@
       }
     }
     say('Not saved: start a level first');
-  });
+  }
 
-  $('piLoadBtn').addEventListener('click', () => {
+  function quickLoad() {
     if (!state.launched || state.exited) return;
     if (quickSavedAt() === 0) { say('No quick save yet'); return; }
     runInEngine('closemenu');
     runInEngine('load ' + QUICK_SAVE);
     Module.canvas.focus();
-  });
+  }
+
+  $('piSaveBtn').addEventListener('click', quickSave);
+  $('piLoadBtn').addEventListener('click', quickLoad);
+
+  // ---- Pi: keys for all of it --------------------------------------------
+  //
+  // The game holds the mouse, so nothing may need it. Escape also leaves full
+  // screen (the browser's own), so `.` stands for it. This runs before the
+  // engine's listeners: its script loads after this one.
+  function tapEscape() {
+    const send = (type) => document.dispatchEvent(new KeyboardEvent(type, {
+      code: 'Escape', key: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true,
+    }));
+    send('keydown');
+    setTimeout(() => send('keyup'), 60);
+  }
+
+  // A browser may take the mouse from the game as it goes full screen: given back.
+  function fullscreenByKey() {
+    if (document.pointerLockElement === Module.canvas) {
+      document.addEventListener('fullscreenchange', () => {
+        if (document.pointerLockElement !== Module.canvas) Module.canvas.requestPointerLock();
+      }, { once: true });
+    }
+    toggleFullscreen();
+  }
+
+  const KEYS = {
+    '.': { run: tapEscape },
+    // Only while the game holds the mouse: in a menu they are typed, as in a save's name.
+    ';': { run: quickSave, playing: true },
+    "'": { run: quickLoad, playing: true },
+    '/': { run: fullscreenByKey },
+  };
+
+  window.addEventListener('keydown', (event) => {
+    const key = KEYS[event.key];
+    if (!key || !state.launched || state.exited || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (key.playing && document.pointerLockElement !== Module.canvas) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!event.repeat) key.run();
+  }, true);
 
   // ---- Fullscreen toggle -------------------------------------------------
   //

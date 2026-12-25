@@ -58,6 +58,11 @@
 
 .bar {
 	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 16px;
+	font-size: 0.85em;
+	white-space: pre-wrap;
 	justify-content: center;
 	background: rgb(24 22 22);
 }

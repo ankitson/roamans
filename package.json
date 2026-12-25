@@ -1,17 +1,15 @@
 {
-	"name": "doom-roam",
+	"name": "roamans",
 	"version": "0.1.0",
-	"description": "Doom, Doom II and Doom 3: BFG Edition in Pi Roam, from your own copies.",
-	"license": "GPL-3.0-or-later",
-	"keywords": [
-		"pi-roam",
-		"pi-roam-plugin",
-		"doom",
-		"uzdoom"
-	],
+	"private": true,
+	"description": "Plugins for Pi Roam: Doom Roam, Orbit and T3 Code watch.",
 	"type": "module",
-	"exports": {
-		"./contract": "./contract.ts"
+	"chord": {
+		"plugins": [
+			"doom-roam",
+			"orbit",
+			"t3-watch"
+		]
 	},
 	"engines": {
 		"node": ">=26.15.1"
@@ -22,14 +20,18 @@
 	"devDependencies": {
 		"@biomejs/biome": "2.3.5",
 		"@earendil-works/pi-roam": "1.10.0",
+		"@testing-library/dom": "10.4.2",
+		"@testing-library/user-event": "14.6.14",
 		"@types/node": "22.19.19",
 		"esbuild": "0.25.12",
+		"jsdom": "31.0.1",
 		"typescript": "7.1.1-rc"
 	},
 	"scripts": {
-		"build:doom3-page": "esbuild doom3-page/src/main.ts --bundle --format=esm --target=es2022 --minify-syntax --define:import.meta.env.DEV=false --define:import.meta.env.BASE_URL='\"./\"' --external:*.ttf --outfile=engines/doom3/main.js && cp doom3-page/index.html engines/doom3/index.html",
+		"build:doom3-page": "cd doom-roam && esbuild doom3-page/src/main.ts --bundle --format=esm --target=es2022 --minify-syntax --define:import.meta.env.DEV=false --define:import.meta.env.BASE_URL='\"./\"' --external:*.ttf --outfile=engines/doom3/main.js && cp doom3-page/index.html engines/doom3/index.html",
 		"format": "biome check --write .",
 		"check": "tsc -p . && biome check --error-on-warnings . && pi-roam plugin check .",
-		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"*/test/*.test.ts\"",
+		"test:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/page --test --test-timeout=120000 --test-force-exit \"*/test/*.test.tsx\""
 	}
 }
