@@ -2,7 +2,7 @@
 	"name": "ankit.thread-import",
 	"version": "0.1.0",
 	"title": "Thread import",
-	"description": "Imports conversations from T3 Code, Pi and Claude Code as sessions with their full history.",
+	"description": "Imports conversations from T3 Code as sessions with their full history.",
 	"requires": ["pi.coding", "pi.environments", "pi.harness", "pi.sessions", "pi.transcript"],
-	"icon": "move_to_inbox"
+	"icon": "download"
 }

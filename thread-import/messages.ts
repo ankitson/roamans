@@ -5,7 +5,7 @@ import { threadImportPlugin } from "./plugin.ts";
 export const messages = threadImportPlugin.messages({
 	en: {
 		name: "Import conversations",
-		line: "Conversations from T3 Code, Pi or Claude Code",
+		line: "Conversations from T3 Code",
 		note: "Each thread of the bundle becomes a session with its full history. No model runs, and threads imported before are left alone.",
 		folder: "Bundle's folder on this Pi's machine",
 		archiveSettled: "Archive settled threads",
@@ -22,7 +22,7 @@ export const messages = threadImportPlugin.messages({
 	},
 	de: {
 		name: "Unterhaltungen importieren",
-		line: "Unterhaltungen aus T3 Code, Pi oder Claude Code",
+		line: "Unterhaltungen aus T3 Code",
 		note: "Jede Unterhaltung wird eine Sitzung mit ihrem ganzen Verlauf. Kein Modell läuft, schon importierte bleiben, wie sie sind.",
 		folder: "Ordner auf dem Rechner dieses Pi",
 		archiveSettled: "Erledigte archivieren",
