@@ -1,7 +1,8 @@
 /** Browser-side input policy for the transferred SDL canvas.
  *
- * DOM keyboard and wheel events use the SDL/Emscripten path. One Escape tap is
- * recovered when a browser consumes it while releasing pointer lock.
+ * DOM keyboard and wheel events use the SDL/Emscripten path. Pi: a real Escape
+ * is the browser's alone: it releases the mouse and never reaches the game,
+ * whose own Escape is `.` (piKeys.ts).
  */
 export interface BrowserControlsOptions {
   requireFullscreen?: boolean | (() => boolean);
@@ -27,16 +28,10 @@ export function installBrowserControls(
   let escapeLockAcquired = false;
   let escapeLockRevision = 0;
   let escapeExitAwaitingKeyUp = false;
-  let lastEscapePress = -Infinity;
-  let ignoreUnlockUntil = 0;
   const onDisplayTransition = (): void => {
-    ignoreUnlockUntil = performance.now() + 1200;
-    if (unlockFallbackTimer !== undefined) window.clearTimeout(unlockFallbackTimer);
-    unlockFallbackTimer = undefined;
     cancelEscapeHold();
   };
   let pointerWasLocked = document.pointerLockElement === canvas;
-  let unlockFallbackTimer: number | undefined;
   let relativeMouseWanted = document.documentElement.dataset.doom3RelativeMouse === '1';
   let pointerLockRetryPending = false;
   let pointerLockRetryTimer: number | undefined;
@@ -117,43 +112,32 @@ export function installBrowserControls(
     if (scrollKeys.has(event.key)) event.preventDefault();
     if (event.isTrusted && !event.repeat && event.key !== 'Escape' && !browserShortcutKeys.has(event.key) &&
         !event.ctrlKey && !event.altKey && !event.metaKey) requestCanvasCapture(false);
-
-    if (event.key === 'Escape') {
-      if (event.repeat) {
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        return;
-      }
-      lastEscapePress = performance.now();
-    }
-    if (event.key === 'Escape' && escapeLockAcquired) {
-      // Keep the native Escape key event available to SDL while pointer-locked.
-      // A deliberate hold is the browser exit path for a locked Escape key.
-      event.preventDefault();
-      if (escapeHeldTimer === undefined) {
-        escapeHeldTimer = window.setTimeout(() => {
-          escapeHeldTimer = undefined;
-          escapeExitAwaitingKeyUp = true;
-          keyboard?.unlock?.();
-          escapeLockRequested = false;
-          escapeLockAcquired = false;
-          ++escapeLockRevision;
-          if (document.pointerLockElement === canvas) document.exitPointerLock();
-          if (document.fullscreenElement) void document.exitFullscreen();
-        }, 2000);
-      }
-    }
   };
 
-  const onKeyUp = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && escapeExitAwaitingKeyUp) {
+  // Pi: kept from the engine, which listens further on. Only a real one: `.` sends the game an Escape of its own.
+  const keepEscapeFromGame = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !event.isTrusted) return;
+    event.stopImmediatePropagation();
+    if (event.type === 'keyup') {
+      cancelEscapeHold();
+      if (escapeExitAwaitingKeyUp && isFullscreenGateVisible()) fullscreenButton?.focus();
       escapeExitAwaitingKeyUp = false;
-      if (isFullscreenGateVisible()) fullscreenButton?.focus();
       return;
     }
-    if (event.key === 'Escape' && escapeHeldTimer !== undefined) {
-      window.clearTimeout(escapeHeldTimer);
-      escapeHeldTimer = undefined;
+    if (event.type !== 'keydown' || event.repeat) return;
+    // Where the page holds the Escape key (full screen), the browser leaves releasing the mouse to it.
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    if (escapeLockAcquired && escapeHeldTimer === undefined) {
+      // A deliberate hold is the way out of full screen.
+      escapeHeldTimer = window.setTimeout(() => {
+        escapeHeldTimer = undefined;
+        escapeExitAwaitingKeyUp = true;
+        keyboard?.unlock?.();
+        escapeLockRequested = false;
+        escapeLockAcquired = false;
+        ++escapeLockRevision;
+        if (document.fullscreenElement) void document.exitFullscreen();
+      }, 2000);
     }
   };
 
@@ -171,8 +155,6 @@ export function installBrowserControls(
     document.documentElement.dataset.doom3RelativeMouse = relativeMouseWanted ? '1' : '0';
     if (!relativeMouseWanted) {
       clearPointerLockRetry();
-      if (unlockFallbackTimer !== undefined) window.clearTimeout(unlockFallbackTimer);
-      unlockFallbackTimer = undefined;
       if (document.pointerLockElement === canvas) document.exitPointerLock();
     } else {
       // Worker intent can arrive after the click. Try retained fullscreen
@@ -244,8 +226,6 @@ export function installBrowserControls(
     const locked = document.pointerLockElement === canvas;
     if (locked) {
       clearPointerLockRetry();
-      if (unlockFallbackTimer !== undefined) window.clearTimeout(unlockFallbackTimer);
-      unlockFallbackTimer = undefined;
       // A pending browser request can finish after the worker opens a menu.
       if (document.documentElement.dataset.doom3DomPointerLockReady === '1' &&
           (!relativeMouseWanted || document.documentElement.dataset.doom3InputReady !== '1' ||
@@ -256,25 +236,8 @@ export function installBrowserControls(
       }
     }
     if (pointerWasLocked && !locked) {
-      if (unlockFallbackTimer !== undefined) window.clearTimeout(unlockFallbackTimer);
-      unlockFallbackTimer = undefined;
-      cancelEscapeHold();
       restoreCanvasFocus = true;
       focusGameCanvas();
-      // Outside keyboard-lock fullscreen, the browser may consume Escape when
-      // releasing pointer lock. Deliver one native pause/back tap if it did.
-      if (!escapeExitAwaitingKeyUp && performance.now() >= ignoreUnlockUntil &&
-          document.documentElement.dataset.doom3DisplayTransition !== '1') unlockFallbackTimer = window.setTimeout(() => {
-        unlockFallbackTimer = undefined;
-        focusGameCanvas();
-        if (performance.now() >= ignoreUnlockUntil && relativeMouseWanted && !document.pointerLockElement && document.hasFocus() &&
-            document.documentElement.dataset.doom3InputReady === '1' &&
-            performance.now() - lastEscapePress > 250 && !isFullscreenGateVisible()) {
-          const key = { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true };
-          canvas.dispatchEvent(new KeyboardEvent('keydown', key));
-          canvas.dispatchEvent(new KeyboardEvent('keyup', key));
-        }
-      }, 50);
     }
     pointerWasLocked = locked;
   };
@@ -353,12 +316,12 @@ export function installBrowserControls(
   };
 
   canvas.addEventListener('keydown', onKeyDown, true);
-  canvas.addEventListener('keyup', onKeyUp, true);
   canvas.addEventListener('wheel', onWheel, { capture: true, passive: false });
   document.addEventListener('wheel', onWheel, { capture: true, passive: false });
   document.addEventListener('keydown', blockGameplayInputBehindGate, true);
   document.addEventListener('keyup', blockGameplayInputBehindGate, true);
   document.addEventListener('keypress', blockGameplayInputBehindGate, true);
+  for (const type of ['keydown', 'keyup', 'keypress'] as const) document.addEventListener(type, keepEscapeFromGame, true);
   document.addEventListener('wheel', blockWheelBehindGate, { capture: true, passive: false });
   document.addEventListener('fullscreenchange', onFullscreenChange);
   document.addEventListener('doom3-display-transition', onDisplayTransition);
@@ -378,12 +341,12 @@ export function installBrowserControls(
 
   return () => {
     canvas.removeEventListener('keydown', onKeyDown, true);
-    canvas.removeEventListener('keyup', onKeyUp, true);
     canvas.removeEventListener('wheel', onWheel, true);
     document.removeEventListener('wheel', onWheel, true);
     document.removeEventListener('keydown', blockGameplayInputBehindGate, true);
     document.removeEventListener('keyup', blockGameplayInputBehindGate, true);
     document.removeEventListener('keypress', blockGameplayInputBehindGate, true);
+    for (const type of ['keydown', 'keyup', 'keypress'] as const) document.removeEventListener(type, keepEscapeFromGame, true);
     document.removeEventListener('wheel', blockWheelBehindGate, true);
     document.removeEventListener('fullscreenchange', onFullscreenChange);
     document.removeEventListener('doom3-display-transition', onDisplayTransition);
@@ -396,7 +359,6 @@ export function installBrowserControls(
     fullscreenButton?.removeEventListener('click', enterFullscreen);
     windowedButton?.removeEventListener('click', continueWindowed);
     if (escapeHeldTimer !== undefined) window.clearTimeout(escapeHeldTimer);
-    if (unlockFallbackTimer !== undefined) window.clearTimeout(unlockFallbackTimer);
     clearPointerLockRetry();
     if (escapeLockRequested) keyboard?.unlock?.();
     ++escapeLockRevision;

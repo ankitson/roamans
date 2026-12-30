@@ -1,3 +1,9 @@
+## [0.1.2]
+
+### Changed
+
+- Esc only gives you the mouse back. The game no longer gets it, so nothing in it changes; its own Escape, for the menu, is `.`.
+
 ## [0.1.1]
 
 ### Fixed

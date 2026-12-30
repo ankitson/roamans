@@ -19,7 +19,8 @@ Not affiliated with or endorsed by id Software, Bethesda or ZeniMax. DOOM is the
 
 | Key | What it does |
 | --- | --- |
-| `.` | Escape: the game's menu, and back. The real one also leaves full screen. |
+| `.` | Escape: the game's menu, and back. |
+| Esc | Gives you the mouse back. The game doesn't get the key: it plays on. Also leaves full screen; in Doom 3 hold it for that. Click the game to go on. |
 | `;` | Quick save (one per game, without a name) |
 | `'` | Quick load |
 | `/` | Full screen, and back |

@@ -4,7 +4,7 @@ Plugins for [Pi Roam](https://pi.dev), one folder each:
 
 | Plugin | What it does |
 | --- | --- |
-| [`doom-roam`](doom-roam/README.md) | Doom, Doom II and Doom 3: BFG Edition beside a chat, in modern engines, from your own copies. Freedoom comes along. |
+| [`doom-roam`](doom-roam/README.md) | Doom, Doom II and Doom 3: BFG Edition beside a chat, in modern engines, from your own copies. Freedoom comes along. Thanks to [UZDoom](https://github.com/UZDoom/UZDoom) ([uzdoom-wasm](https://github.com/abootnet/uzdoom-wasm)), [D3BFG.js](https://github.com/Hiten-dev-ai/D3BFG.js) and [Freedoom](https://github.com/freedoom/freedoom). |
 | [`orbit`](orbit/README.md) | Your sessions as a live solar system. |
 | [`t3-watch`](t3-watch/README.md) | Wakes a session when a T3 Code thread it started finishes or needs input. |
 | [`early-compaction`](early-compaction/README.md) | Compacts every conversation at 200K tokens or the limit you set, however large its model's window. |
