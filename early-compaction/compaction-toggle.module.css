@@ -1,0 +1,38 @@
+/*
+ * The switch in the composer's footer row. Pi Roam draws a plugin's footer parts before the model picker; `order` puts
+ * this one at the row's end, right of the context's figures.
+ */
+[data-composer-footer] .place {
+	display: inline-flex;
+	flex: none;
+	order: 1;
+	align-items: center;
+	align-self: center;
+	/* As tall as the row's text, the button reaching past it: the row keeps its height. */
+	block-size: 1lh;
+	overflow: visible;
+}
+
+/* With a phone's keyboard up the footer goes, but for plugins' parts: this one goes too, so the field keeps its room. */
+@media (pointer: coarse) and (not (any-pointer: fine)) {
+	[data-keyboard-up]:has([data-composer-field]:focus-within) [data-composer-footer] .place {
+		display: none;
+	}
+}
+
+.place .toggle {
+	color: var(--semantic-color-icon-secondary);
+}
+
+.place[data-compaction="due"] .toggle {
+	/* The context meter's warning, yellow in every theme; `icon-warning` is almost white in the dark ones. */
+	color: var(--semantic-color-border-warning);
+}
+
+.place[data-compaction="off"] .toggle {
+	opacity: 0.4;
+}
+
+.toggle[aria-disabled] {
+	cursor: default;
+}

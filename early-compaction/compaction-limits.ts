@@ -6,7 +6,13 @@ import type { CompactionSettings } from "@earendil-works/pi-roam/v1/worker";
 /** The size a context may reach: the next request then waits for a compaction. */
 export const COMPACT_AT_TOKENS = 200_000;
 /** Durable's own reserve. Its background compaction stays 32,768 tokens below the limit: from about 167K here. */
-const DURABLE_RESERVE_TOKENS = 16_384;
+export const DURABLE_RESERVE_TOKENS = 16_384;
+
+/** The `reserveTokens` this plugin gives a model with that context window; `undefined`: Durable's own limit is lower. */
+export function earlyReserveTokens(contextWindow: number): number | undefined {
+	const reserveTokens = Math.floor(contextWindow) - COMPACT_AT_TOKENS;
+	return reserveTokens > DURABLE_RESERVE_TOKENS ? reserveTokens : undefined;
+}
 
 /** The limits learned so far, as the `modelOverrides` of Durable's compaction settings. */
 export class CompactionLimits {
@@ -27,9 +33,8 @@ export class CompactionLimits {
 	/** Sets the limit of `model` (`provider/modelId`) for its context window. */
 	learn(model: string, contextWindow: number): void {
 		this.#known.add(model);
-		const reserveTokens = Math.floor(contextWindow) - COMPACT_AT_TOKENS;
-		// Durable's own limit already is below 200K for smaller windows.
-		if (reserveTokens > DURABLE_RESERVE_TOKENS) this.modelOverrides[model] = { reserveTokens };
+		const reserveTokens = earlyReserveTokens(contextWindow);
+		if (reserveTokens !== undefined) this.modelOverrides[model] = { reserveTokens };
 		else delete this.modelOverrides[model];
 	}
 }
