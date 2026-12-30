@@ -81,7 +81,6 @@ describe("where tasks start, on the page", { skip: testing.BROWSER_SKIP }, () =>
 		});
 		await page.open(`/at/w/${cto}/-/~side/ankit.tasks.pane?app=pi.coding.app`);
 		await browser.wait(`document.querySelector('[data-tasks="ready"]') !== null`);
-		await pick('[aria-label="Filter by discussion or space"]', "All tasks");
 		await browser.wait(`document.querySelectorAll('[data-tasks-card]').length === 2`);
 
 		await pick("[data-tasks-default-start] button", "CTO");

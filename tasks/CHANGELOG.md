@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.1]
+
+- Beside a chat the board opens on every session's tasks, not only that session's.
+
 ## [0.3.0]
 
 - Fork of `edikabe.tasks` 0.2.0 as `ankit.tasks`.

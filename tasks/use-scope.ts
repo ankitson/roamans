@@ -1,13 +1,13 @@
 import type { RolePlaceRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useMessages, useNames } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useMemo, useState } from "react";
-import { defaultScope, resolveScope, type Scope } from "./discussions.ts";
+import { FIRST_SCOPE, resolveScope, type Scope } from "./discussions.ts";
 import { messages } from "./messages.ts";
 import type { Option } from "./pick.tsx";
 import { ancestors, spaceLabels, spaceMembers, spaceValue } from "./spaces.ts";
 export function useScope(places: readonly RolePlaceRow[], current: WorkspaceId | undefined) {
 	const { t } = useMessages(messages);
-	const [selected, setScope] = useState<Scope>(defaultScope(current));
+	const [selected, setScope] = useState<Scope>(FIRST_SCOPE);
 	const names = useNames();
 	const parents = useMemo(() => ancestors(places, current), [places, current]);
 	const options: Option<Scope>[] = [{ value: "allTasks", label: t("allTasks") }];

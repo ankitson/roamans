@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { columnsOf, newCard } from "../cards.ts";
-import { defaultScope, editLinks, inScope, linkChanges } from "../discussions.ts";
+import { editLinks, FIRST_SCOPE, inScope, linkChanges } from "../discussions.ts";
 
-it("defaults to all in the app, current in a pane and never matches an absent session", () => {
-	assert.equal(defaultScope(), "allTasks");
-	assert.equal(defaultScope("a"), "thisDiscussion");
+it("opens on all tasks and never matches an absent session", () => {
+	assert.equal(FIRST_SCOPE, "allTasks");
 	assert.equal(inScope({}, "thisDiscussion"), false);
 	assert.ok(inScope({}, "unlinked"));
 	assert.ok(inScope({ discussions: [] }, "unlinked"));
