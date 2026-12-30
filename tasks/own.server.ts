@@ -46,7 +46,7 @@ export const TaskStart = obj({ task: TaskId, target: StartTarget });
 /** The session a task was made in; a task made in none has no row. */
 export const TaskCreator = obj({ task: TaskId, session: WorkspaceId });
 export const BoardStore = tasksPlugin.local("store", {
-	version: 2,
+	version: 3,
 	params: {},
 	members: {
 		cards: queries(obj({ card: Stored }), { all: obj({}) }),

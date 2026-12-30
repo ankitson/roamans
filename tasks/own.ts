@@ -133,7 +133,7 @@ export const baseBoard = {
 
 /** A separate board and storage namespace, never a replacement server for local.tasks. */
 export const Board = tasksPlugin.remote("board", {
-	version: 2,
+	version: 3,
 	...baseBoard,
 	state: { cards: arr(Card), defaultStart: StartTarget },
 	methods: {

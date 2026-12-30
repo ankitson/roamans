@@ -2,9 +2,11 @@
 import {
 	arr,
 	bool,
+	evolveTable,
 	type FacetHost,
 	invalid,
 	json,
+	nul,
 	num,
 	obj,
 	opt,
@@ -12,6 +14,7 @@ import {
 	query,
 	type Static,
 	str,
+	union,
 	uuidv7,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
@@ -45,11 +48,15 @@ const Discussions = tasksPlugin.table("discussions", {
 });
 
 /** The tasks that have a start target of their own. */
-const Starts = tasksPlugin.table("starts", {
+export const StartsV1 = tasksPlugin.table("starts", {
 	version: 1,
-	columns: { task: str<TaskId>(), target: json(StartTarget, { version: 1 }) },
+	columns: { task: str<TaskId>(), target: json(union([WorkspaceId, nul()]), { version: 1 }) },
 	key: ["task"],
 });
+/** Version 2 (0.3.1): a target may be `CREATOR` too. */
+const Starts = evolveTable(StartsV1, (t) =>
+	t.json("target", json(StartTarget, { version: 2, migrate: (old) => old as StartTarget })),
+);
 
 /** The session a task was made in, kept apart from its links, which people change. */
 const Creators = tasksPlugin.table("creators", {
@@ -61,8 +68,10 @@ const Creators = tasksPlugin.table("creators", {
 /** Where the other tasks start: `session`, a new one (`fresh`), or, with neither, each task's creator. */
 const DefaultStart = tasksPlugin.document("default-start", {
 	schema: obj({ session: opt(WorkspaceId), fresh: opt(bool()) }),
-	version: 1,
+	version: 2,
 	initial: () => ({}),
+	// Version 1 had `session` alone, and none was a new session: nobody's choice yet, so the creator now.
+	migrate: (old) => old,
 	persist: true,
 	checkpointWhen: () => true,
 });
