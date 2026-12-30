@@ -2,25 +2,26 @@
 	"name": "roamans",
 	"version": "0.1.0",
 	"private": true,
-	"description": "Plugins for Pi Roam: Doom Roam, Orbit, T3 Code watch and Early compaction.",
+	"description": "Plugins for Pi Roam: Doom Roam, Orbit, T3 Code watch, Early compaction and Tasks.",
 	"type": "module",
 	"chord": {
 		"plugins": [
 			"doom-roam",
 			"orbit",
 			"t3-watch",
-			"early-compaction"
+			"early-compaction",
+			"tasks"
 		]
 	},
 	"engines": {
 		"node": ">=26.15.1"
 	},
 	"peerDependencies": {
-		"@earendil-works/pi-roam": "^1.10.0"
+		"@earendil-works/pi-roam": "^1.12.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.3.5",
-		"@earendil-works/pi-roam": "1.10.0",
+		"@earendil-works/pi-roam": "1.12.0",
 		"@testing-library/dom": "10.4.2",
 		"@testing-library/user-event": "14.6.14",
 		"@types/node": "22.19.19",

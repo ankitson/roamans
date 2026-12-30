@@ -1,0 +1,8 @@
+{
+	"name": "ankit.tasks",
+	"version": "0.3.0",
+	"title": "Tasks",
+	"description": "A Kanban board whose tasks start in a new session or one you choose, with task tools for agents.",
+	"requires": ["pi.chrome", "pi.coding", "pi.harness", "pi.sessions", "pi.transcript"],
+	"icon": "task_alt"
+}

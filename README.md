@@ -8,6 +8,7 @@ Plugins for [Pi Roam](https://pi.dev), one folder each:
 | [`orbit`](orbit/README.md) | Your sessions as a live solar system. |
 | [`t3-watch`](t3-watch/README.md) | Wakes a session when a T3 Code thread it started finishes or needs input. |
 | [`early-compaction`](early-compaction/README.md) | Compacts every conversation at 200K tokens or the limit you set, however large its model's window. |
+| [`tasks`](tasks/README.md) | A Kanban board whose tasks start in a new session or one you choose, with tools for agents. |
 
 ## Install
 
