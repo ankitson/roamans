@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "ankit.early-compaction",
+	"version": "0.1.0",
+	"title": "Early compaction",
+	"description": "Compacts every conversation at 200K tokens, however large its model's context window is.",
+	"icon": "compress",
+	"requires": ["pi.harness", "pi.sessions", "pi.providers"]
+}

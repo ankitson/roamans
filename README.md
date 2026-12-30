@@ -7,6 +7,7 @@ Plugins for [Pi Roam](https://pi.dev), one folder each:
 | [`doom-roam`](doom-roam/README.md) | Doom, Doom II and Doom 3: BFG Edition beside a chat, in modern engines, from your own copies. Freedoom comes along. |
 | [`orbit`](orbit/README.md) | Your sessions as a live solar system. |
 | [`t3-watch`](t3-watch/README.md) | Wakes a session when a T3 Code thread it started finishes or needs input. |
+| [`early-compaction`](early-compaction/README.md) | Compacts every conversation at 200K tokens, however large its model's window. |
 
 ## Install
 
@@ -14,7 +15,7 @@ Plugins for [Pi Roam](https://pi.dev), one folder each:
 pi-roam plugin install git:github.com/ankitson/roamans
 ```
 
-All three come together; turn off the ones you don't want on Pi's Plugins page, or with `pi-roam plugin off <name>`.
+They come together; turn off the ones you don't want on Pi's Plugins page, or with `pi-roam plugin off <name>`.
 
 ## Work on them
 
