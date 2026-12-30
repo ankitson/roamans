@@ -20,7 +20,7 @@ import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { TASKS_MAX } from "./cards.ts";
 import { messages } from "./messages.ts";
 import { BoardStore, LegacyBoard } from "./own.server.ts";
-import { Board, type Card, TASKS_SWITCHES, TasksToolsKind } from "./own.ts";
+import { Board, type Card, CREATOR, TASKS_SWITCHES, TasksToolsKind } from "./own.ts";
 import { tasksPlugin } from "./plugin.ts";
 import { sessionStarter, standingOf } from "./sessions.ts";
 import { cardsOf, read, serveStore } from "./store.ts";
@@ -51,16 +51,18 @@ export default defineFacet((host) => {
 			const found = self.liveQuery(store.cards.all, {}, { first: TASKS_MAX });
 			const contexts = self.liveQuery(store.discussions.all, {}, { first: TASKS_MAX });
 			const starts = self.liveQuery(store.starts.all, {}, { first: TASKS_MAX });
+			const creators = self.liveQuery(store.creators.all, {}, { first: TASKS_MAX });
 			const linked = self.liveQuery(store.links.all, {}, { first: TASKS_MAX });
 			return {
 				cards: self.derive(
-					[found, linked, contexts, starts],
-					([{ rows }, { rows: links }, { rows: ids }, { rows: own }]) =>
+					[found, linked, contexts, starts, creators],
+					([{ rows }, { rows: links }, { rows: ids }, { rows: own }, { rows: made }]) =>
 						cardsOf(
 							rows.map(({ card }) => read(card)),
 							links,
 							ids,
 							own,
+							made,
 						),
 				),
 				defaultStart: store.defaultStart,
@@ -106,12 +108,12 @@ export default defineFacet((host) => {
 					return store.clearDone(args, ctx);
 				},
 				setDefaultStart: async (args, ctx) => {
-					if (args.target !== null) await checkDiscussion(args.target, ctx);
+					if (args.target !== null && args.target !== CREATOR) await checkDiscussion(args.target, ctx);
 					else onlyPeople(ctx);
 					return store.setDefaultStart(args, ctx);
 				},
 				setTaskStart: async (args, ctx) => {
-					if (args.target) await checkDiscussion(args.target, ctx);
+					if (args.target && args.target !== CREATOR) await checkDiscussion(args.target, ctx);
 					else onlyPeople(ctx);
 					return store.setTaskStart(args, ctx);
 				},

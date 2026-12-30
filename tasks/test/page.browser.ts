@@ -90,6 +90,12 @@ for (const look of ["desktop-light", "desktop-dark", "phone-light"] as const) {
 				context,
 			);
 			beside = await makeSession("Board", "Here.");
+			// These cases start new sessions, also for tasks made beside this chat (start-in.browser.ts has the choices).
+			const owner = await page.server.client(page.as, context);
+			await owner.root(
+				async (ctx) => (await ctx.get(own.Board, {})).setDefaultStart({ target: null }, ctx),
+				context,
+			);
 			await language("en");
 			// The upstream plugin's only catalog is English. Use that locale for the
 			// coexistence run; switch language on every standalone board instead.

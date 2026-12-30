@@ -43,6 +43,8 @@ export const LegacyBoard = plugin("local.tasks").remote("board", { version: 2, .
 export const DiscussionRow = obj({ task: TaskId, discussions: arr(WorkspaceId) });
 /** A task's own start target; a task without a row starts in the board's default. */
 export const TaskStart = obj({ task: TaskId, target: StartTarget });
+/** The session a task was made in; a task made in none has no row. */
+export const TaskCreator = obj({ task: TaskId, session: WorkspaceId });
 export const BoardStore = tasksPlugin.local("store", {
 	version: 2,
 	params: {},
@@ -51,11 +53,13 @@ export const BoardStore = tasksPlugin.local("store", {
 		discussions: queries(DiscussionRow, { all: obj({}) }),
 		links: queries(Link, { all: obj({}) }),
 		starts: queries(TaskStart, { all: obj({}) }),
+		creators: queries(TaskCreator, { all: obj({}) }),
 		defaultStart: StartTarget,
 		setDefaultStart: method(obj({ target: StartTarget })),
 		setTaskStart: method(obj({ task: TaskId, target: opt(StartTarget) })),
 		list: method(obj({}), arr(Card)),
 		get: method(obj({ task: TaskId }), Card),
+		/** Adds a task; the session it is linked to from the start (`attach`) is its creator, whatever its links later. */
 		add: method(LinkedAdd, Card),
 		change: method(LinkedChange, Card),
 		remove: method(obj({ task: TaskId })),

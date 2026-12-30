@@ -280,7 +280,7 @@ describe("the board on a server", () => {
 		const pi = await t.host.root(async (ctx) => (await ctx.get(server.Things, {})).pi({}, ctx), context);
 		const provider = await testing.testModelProvider(
 			t,
-			{ workspace: pi, by: who, script: ["One.", "Two.", "Three."] },
+			{ workspace: pi, by: who, script: ["One.", "Two.", "Three.", "Four.", "Five.", "Six.", "Seven.", "Eight."] },
 			context,
 		);
 		const make = (name: string) =>
@@ -319,8 +319,18 @@ describe("the board on a server", () => {
 			const add = async (title: string) => (await board.add({ title }, ctx)).id;
 			const start = async (task: own.TaskId) => (await board.start({ task }, ctx)).session;
 			await assert.rejects(board.setDefaultStart({ target: pi }, ctx), /not a session/);
-			assert.equal(await v1.until(board.defaultStart, (now) => now !== undefined, ctx), null);
+			assert.equal(await v1.until(board.defaultStart, (now) => now !== undefined, ctx), "creator");
 
+			// Out of the box a task starts where it was made; one made in no session, in a new one.
+			const theirs = await board.add({ title: "Theirs", attach: other }, ctx);
+			assert.equal(theirs.creator, other);
+			await board.update({ task: theirs.id, detach: [other] }, ctx);
+			assert.equal(await start(theirs.id), other);
+			const nobodys = await start(await add("Nobody's"));
+			assert.ok(nobodys !== undefined && nobodys !== cto && nobodys !== other, "a new session");
+
+			await board.setDefaultStart({ target: null }, ctx);
+			await v1.until(board.defaultStart, (now) => now === null, testing.within("a new session", ctx));
 			await board.setDefaultStart({ target: cto }, ctx);
 			await v1.until(board.defaultStart, (now) => now === cto, testing.within("the default", ctx));
 			// Two tasks may go to one session: each is its own message there.
@@ -344,6 +354,9 @@ describe("the board on a server", () => {
 			await board.setTaskStart({ task: fresh, target: null }, ctx);
 			const made = await start(fresh);
 			assert.ok(made !== undefined && made !== cto && made !== other, "a new session");
+			const made1 = await board.add({ title: "To its creator", attach: other }, ctx);
+			await board.setTaskStart({ task: made1.id, target: "creator" }, ctx);
+			assert.equal(await start(made1.id), other);
 			const back = await add("Back");
 			await board.setTaskStart({ task: back, target: other }, ctx);
 			await board.setTaskStart({ task: back }, ctx);

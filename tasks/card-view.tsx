@@ -60,8 +60,8 @@ export function CardView({
 				)
 			}
 			options={[
-				{ value: "default", label: t("defaultStart", startSessions.name(defaultStart)) },
-				...startSessions.options(card.startIn ?? null),
+				{ value: "default", label: t("defaultStart", startSessions.name(defaultStart, card.creator ?? null)) },
+				...startSessions.options(card.startIn ?? null, card.creator ?? null),
 			]}
 			quiet
 			value={card.startIn === undefined ? "default" : startValue(card.startIn)}

@@ -19,7 +19,7 @@ import { changed, newCard, ordered, TASKS_MAX, taskOf, validSnapshot } from "./c
 import { editLinks } from "./discussions.ts";
 import { messages } from "./messages.ts";
 import { BoardStore, type Link, Stored } from "./own.server.ts";
-import { type Card, StartTarget, type Task, type TaskId } from "./own.ts";
+import { type Card, CREATOR, StartTarget, type Task, type TaskId } from "./own.ts";
 import { tasksPlugin } from "./plugin.ts";
 
 const Rows = tasksPlugin.table("tasks", {
@@ -51,20 +51,33 @@ const Starts = tasksPlugin.table("starts", {
 	key: ["task"],
 });
 
-/** Where the other tasks start: a session, or (`session` left out) a new one. */
+/** The session a task was made in, kept apart from its links, which people change. */
+const Creators = tasksPlugin.table("creators", {
+	version: 1,
+	columns: { task: str<TaskId>(), session: WorkspaceId },
+	key: ["task"],
+});
+
+/** Where the other tasks start: `session`, a new one (`fresh`), or, with neither, each task's creator. */
 const DefaultStart = tasksPlugin.document("default-start", {
-	schema: obj({ session: opt(WorkspaceId) }),
+	schema: obj({ session: opt(WorkspaceId), fresh: opt(bool()) }),
 	version: 1,
 	initial: () => ({}),
 	persist: true,
 	checkpointWhen: () => true,
 });
 
-function contextual(card: Card, discussions?: WorkspaceId[], start?: { readonly target: StartTarget }): Card {
+function contextual(
+	card: Card,
+	discussions: WorkspaceId[] | undefined,
+	start: { readonly target: StartTarget } | undefined,
+	creator: { readonly session: WorkspaceId } | undefined,
+): Card {
 	return {
 		...card,
 		...(discussions?.length ? { discussions } : {}),
 		...(start === undefined ? {} : { startIn: start.target }),
+		...(creator === undefined ? {} : { creator: creator.session }),
 	};
 }
 const noTitle = () => invalid("args", "tasks: a task needs a title", { message: messages.message("noTitle") });
@@ -87,13 +100,20 @@ export function cardsOf(
 	links: readonly Link[],
 	contexts: readonly { task: TaskId; discussions: WorkspaceId[] }[],
 	starts: readonly { task: TaskId; target: StartTarget }[],
+	creators: readonly { task: TaskId; session: WorkspaceId }[],
 ): Card[] {
+	const byCreator = new Map(creators.map((creator) => [creator.task, creator]));
 	const byStart = new Map(starts.map((start) => [start.task, start]));
 	const byContext = new Map(contexts.map((c) => [c.task, c.discussions]));
 	const byTask = new Map(links.map((link) => [link.task, link]));
 	return ordered(
 		tasks.map((task) =>
-			contextual(withSession(task, byTask.get(task.id)), byContext.get(task.id), byStart.get(task.id)),
+			contextual(
+				withSession(task, byTask.get(task.id)),
+				byContext.get(task.id),
+				byStart.get(task.id),
+				byCreator.get(task.id),
+			),
 		),
 	);
 }
@@ -104,6 +124,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 		const links = self.table(Links);
 		const discussions = self.table(Discussions);
 		const starts = self.table(Starts);
+		const creators = self.table(Creators);
 		const defaultStart = self.document(DefaultStart);
 		return {
 			discussions: self.queries(
@@ -126,11 +147,18 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 				{ reads: ["task", "target"], map: ({ task, target }) => ({ task, target }) },
 				{ all: (_args: object) => query(Starts) },
 			),
-			defaultStart: self.derive([defaultStart], ([{ session }]) => session ?? null),
+			creators: self.queries(
+				creators,
+				{ reads: ["task", "session"], map: ({ task, session }) => ({ task, session }) },
+				{ all: (_args: object) => query(Creators) },
+			),
+			defaultStart: self.derive([defaultStart], ([{ session, fresh }]) => session ?? (fresh ? null : CREATOR)),
 			setDefaultStart: async ({ target }, ctx) => {
 				await defaultStart.change((draft) => {
-					if (target === null) delete draft.session;
-					else draft.session = target;
+					delete draft.session;
+					delete draft.fresh;
+					if (target === null) draft.fresh = true;
+					else if (target !== CREATOR) draft.session = target;
 				}, ctx);
 				return null;
 			},
@@ -151,7 +179,9 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					for await (const row of tx.rows(discussions, query(Discussions))) contexts.push(row);
 					const chosen = [];
 					for await (const row of tx.rows(starts, query(Starts))) chosen.push(row);
-					return cardsOf(tasks, linked, contexts, chosen);
+					const made = [];
+					for await (const row of tx.rows(creators, query(Creators))) made.push(row);
+					return cardsOf(tasks, linked, contexts, chosen, made);
 				}, ctx),
 			get: ({ task }, ctx) =>
 				self.tx(async (tx) => {
@@ -161,6 +191,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 						withSession(read(row.card), await tx.get(links, { task })),
 						(await tx.get(discussions, { task }))?.discussions,
 						await tx.get(starts, { task }),
+						await tx.get(creators, { task }),
 					);
 				}, ctx),
 			add: (input, ctx) =>
@@ -174,8 +205,11 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 							message: messages.message("boardFull", TASKS_MAX),
 						});
 					tx.put(rows, { id: card.id, at: card.createdAt, card });
-					if (input.attach) tx.put(discussions, { task: card.id, discussions: [input.attach] });
-					return contextual(card, input.attach ? [input.attach] : []);
+					const session = input.attach;
+					if (session === undefined) return card;
+					tx.put(discussions, { task: card.id, discussions: [session] });
+					tx.put(creators, { task: card.id, session });
+					return contextual(card, [session], undefined, { session });
 				}, ctx),
 			change: ({ task, ...change }, ctx) =>
 				self.tx(async (tx) => {
@@ -190,7 +224,12 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 						if (ids.length) tx.put(discussions, { task, discussions: ids });
 						else tx.delete(discussions, { task });
 					}
-					return contextual(withSession(card, await tx.get(links, { task })), ids, await tx.get(starts, { task }));
+					return contextual(
+						withSession(card, await tx.get(links, { task })),
+						ids,
+						await tx.get(starts, { task }),
+						await tx.get(creators, { task }),
+					);
 				}, ctx),
 			remove: ({ task }, ctx) =>
 				self.tx(async (tx) => {
@@ -199,6 +238,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					tx.delete(discussions, { task });
 					tx.delete(links, { task });
 					tx.delete(starts, { task });
+					tx.delete(creators, { task });
 					return null;
 				}, ctx),
 			copyIntoEmpty: ({ cards }, ctx) =>
@@ -232,6 +272,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 						tx.delete(discussions, { task });
 						tx.delete(links, { task });
 						tx.delete(starts, { task });
+						tx.delete(creators, { task });
 					}
 					return null;
 				}, ctx),
@@ -248,6 +289,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 						withSession(card, { session, sent: false }),
 						(await tx.get(discussions, { task }))?.discussions,
 						await tx.get(starts, { task }),
+						await tx.get(creators, { task }),
 					);
 				}, ctx),
 			sent: ({ task, session }, ctx) =>

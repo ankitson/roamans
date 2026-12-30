@@ -42,14 +42,17 @@ const TASK = {
 export const Task = obj(TASK);
 export type Task = Static<typeof Task>;
 
-/** Where a task starts: an existing session, or `null` for a new one. */
-export const StartTarget = union([WorkspaceId, nul()]);
+/** The start target that is each task's own `creator`: another session per task. */
+export const CREATOR = "creator";
+/** Where a task starts: an existing session, `null` for a new one, or `CREATOR` (a new one where a task has none). */
+export const StartTarget = union([oneOf(CREATOR), WorkspaceId, nul()]);
 export type StartTarget = Static<typeof StartTarget>;
 
 /**
  * A task as the board shows it: its row, the session it started once it did (the session's workspace), and `unsent`
  * while that session has not got its first message (Start sends it again). `startIn` is the
- * task's own start target; left out, it starts in the board's default.
+ * task's own start target; left out, it starts in the board's default. `creator` is the session it was made in: by an
+ * agent there, or by a person beside its chat.
  */
 export const Card = obj({
 	...TASK,
@@ -57,6 +60,7 @@ export const Card = obj({
 	session: opt(WorkspaceId),
 	unsent: opt(bool()),
 	startIn: opt(StartTarget),
+	creator: opt(WorkspaceId),
 });
 export type Card = Static<typeof Card>;
 

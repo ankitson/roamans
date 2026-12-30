@@ -76,13 +76,19 @@ describe("where tasks start, on the page", { skip: testing.BROWSER_SKIP }, () =>
 			) => Promise<T>,
 		) => client.root(async (ctx) => fn(await ctx.get(own.Board, {}), ctx), context);
 		await onBoard(async (board, ctx) => {
-			await board.add({ title: "Move the threads" }, ctx);
+			await board.add({ title: "Move the threads", attach: cto }, ctx);
 			await board.add({ title: "Homepage" }, ctx);
 		});
 		await page.open(`/at/w/${cto}/-/~side/ankit.tasks.pane?app=pi.coding.app`);
 		await browser.wait(`document.querySelector('[data-tasks="ready"]') !== null`);
 		await browser.wait(`document.querySelectorAll('[data-tasks-card]').length === 2`);
 
+		await browser.wait(`document.querySelector('[data-tasks-default-start]').textContent.includes("Creator")`);
+		await browser.wait(
+			`["Default: Creator (CTO)", "Default: Creator (New session)"].every((text) =>
+				[...document.querySelectorAll('[data-tasks-start-in]')].some((e) => e.textContent.includes(text)))`,
+		);
+		if (SHOTS !== undefined) await browser.screenshot(`${SHOTS}/tasks-creator.png`);
 		await pick("[data-tasks-default-start] button", "CTO");
 		await browser.wait(
 			`[...document.querySelectorAll('[data-tasks-start-in]')].every((e) => e.textContent.includes("Default: CTO"))`,
