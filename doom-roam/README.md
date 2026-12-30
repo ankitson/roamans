@@ -60,7 +60,7 @@ often.
 
 The engines' source is at those revisions. Changed here (each place says `Pi:`):
 
-- **UZDoom:** `uzdoom-loader.js` gets the owner's WADs and sound bank from the plugin, loads its files at once, and has the
+- **UZDoom:** `uzdoom-loader.js` gets the owner's WADs and sound bank from the plugin and keeps the WADs in the browser, loads its files at once, and has the
   Quick save and Quick load buttons; Freedoom is no longer inside `uzdoom.js`'s package; `index.html` says whether it got
   its threads.
 - **Doom 3:** the page has no accounts, multiplayer, service worker or artwork; the engine's script sends no error reports.

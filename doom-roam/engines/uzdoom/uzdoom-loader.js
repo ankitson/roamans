@@ -67,9 +67,11 @@
 
   const IDB_WAD_MOUNT = '/wads';
   const IDB_CFG_MOUNT = '/home/web_user/.config';
-  // Pi: a game's own WAD comes from the browser's HTTP cache, not from a second copy in IndexedDB, all of which is
-  // read into memory at every start.
+  // Pi: a game's own WAD is kept in the browser's Cache Storage: not in IndexedDB, all of which is read into memory at
+  // every start, nor left to the HTTP cache, which refuses a file of more than an eighth of its size (in Chrome, on a
+  // rather full disk, that can be 10 MB) and forgets any when it needs the room.
   const SERVED_IWADS = '/served-iwads';
+  const KEPT_WADS = 'doom-roam-wads';
 
   // ---- URL launcher args -------------------------------------------------
   //
@@ -648,21 +650,43 @@
     setStatusRight(`Loaded ${formatBytes(totalBytes)}`);
   }
 
+  // Pi: the WAD at `rel` as kept by an earlier start, or else downloaded and kept. Its name there has its tag, which
+  // changes with the file, but neither the address's key nor the engine's version. A browser that keeps nothing (a
+  // private window, no room) downloads it each time.
+  async function keptWad(rel, onProgress) {
+    const name = new URL('/doom-roam-wads/' + rel, location.origin).href;
+    let kept;
+    try {
+      kept = await caches.open(KEPT_WADS);
+      const found = await kept.match(name);
+      if (found) return new Uint8Array(await found.arrayBuffer());
+    } catch (e) {
+      console.warn('[uzdoom-loader] kept WADs cannot be read:', e);
+    }
+    const buf = await fetchWithProgress(rel, onProgress);
+    try {
+      if (kept) await kept.put(name, new Response(buf));
+    } catch (e) {
+      console.warn('[uzdoom-loader] WAD not kept:', e);
+    }
+    return buf;
+  }
+
   // Attempt to fetch a side-loaded IWAD from the server if the URL
   // launcher referenced one that isn't in IDBFS yet. Silent no-op if the
-  // server hasn't it. Kept by the browser's HTTP cache, not in IDBFS.
+  // server hasn't it. Kept by keptWad, not in IDBFS.
   async function resolveSideloadedIwad() {
     if (!state.iwad || !state.iwad.persisted) return;
     const rel = servedIwad(state.iwad.name);
     if (!rel) return;
 
-    setStatus(`Fetching ${state.iwad.name}…`);
+    setStatus(`Loading ${state.iwad.name}…`);
     try {
-      const buf = await fetchWithProgress(rel, (recv, total) => {
+      const buf = await keptWad(rel, (recv, total) => {
         setStatusRight(
           total > 0
-            ? `${state.iwad.name}: ${formatBytes(recv)} / ${formatBytes(total)} (${(recv / total * 100).toFixed(0)}%)`
-            : `${state.iwad.name}: ${formatBytes(recv)}`
+            ? `Downloading ${state.iwad.name}: ${formatBytes(recv)} / ${formatBytes(total)} (${(recv / total * 100).toFixed(0)}%)`
+            : `Downloading ${state.iwad.name}: ${formatBytes(recv)}`
         );
       });
       FS.mkdirTree(SERVED_IWADS);
@@ -1030,6 +1054,8 @@
           req.onsuccess = req.onerror = req.onblocked = () => resolve();
         });
       }
+      // Pi: the WADs kept by keptWad.
+      try { await caches.delete(KEPT_WADS); } catch (e) { /* none kept */ }
       // Covered: Emscripten's EM_PRELOAD_FS cache + any /emscripten_fs_cache.
       // These aren't user data per se, but clearing them ensures a fully
       // fresh boot on next reload.

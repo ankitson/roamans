@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "ankit.doom-roam",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"title": "Doom Roam",
 	"description": "Play Doom, Doom II and Doom 3: BFG Edition beside a chat, from your own copies: the UZDoom and Doom 3 engines in the browser. Freedoom, a free game, comes along.",
 	"icon": "auto_awesome"

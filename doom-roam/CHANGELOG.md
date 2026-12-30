@@ -1,3 +1,9 @@
+## [0.1.1]
+
+### Fixed
+
+- A game's WAD is downloaded once and kept. Before, it was left to the browser's HTTP cache, which refuses large files when it is small: The Ultimate Doom could be downloaded at every start.
+
 ## [0.1.0]
 
 ### Added
