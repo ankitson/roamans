@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "ankit.familiar",
+	"version": "0.1.0",
+	"title": "Familiar",
+	"description": "Familiar's own app beside a chat, and a wake-up so the session that relays Familiar speaks when it has something to say.",
+	"icon": "neurology",
+	"requires": ["pi.harness", "pi.sessions"]
+}

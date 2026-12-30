@@ -2,7 +2,7 @@
 	"name": "roamans",
 	"version": "0.1.0",
 	"private": true,
-	"description": "Plugins for Pi Roam: Doom Roam, Orbit, T3 Code watch, Early compaction and Tasks.",
+	"description": "Plugins for Pi Roam: Doom Roam, Orbit, T3 Code watch, Early compaction, Tasks and Familiar.",
 	"type": "module",
 	"chord": {
 		"plugins": [
@@ -10,7 +10,8 @@
 			"orbit",
 			"t3-watch",
 			"early-compaction",
-			"tasks"
+			"tasks",
+			"familiar"
 		]
 	},
 	"engines": {
