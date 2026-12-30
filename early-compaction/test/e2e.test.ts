@@ -29,6 +29,7 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import type { ConversationView } from "@earendil-works/pi-roam/v1/web";
+import { CompactionLimit } from "../contract.ts";
 import { type StandInModel, standInModel } from "./stand-in-model.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -86,6 +87,36 @@ it("compacts at 200K on a resumed worker's first request, turn after turn", asyn
 	await answered("Four.");
 	assert.deepEqual(kinds().slice(4), ["agent"]);
 	assert.match(model.requests.at(-1)!.body, /THE SUMMARY/);
+	assert.deepEqual(t.errors, []);
+});
+
+it("compacts at the limit an owner sets, in a running worker and after a restart", async () => {
+	await asOwner(async (ctx) => {
+		const limit = await ctx.get(CompactionLimit, {});
+		assert.equal(await until(limit.tokens, () => true, within("the limit", ctx)), 200_000);
+		await limit.set({ tokens: 400_000 }, ctx);
+		await assert.rejects(limit.set({ tokens: 99_999 }, ctx));
+	});
+	model.answers.push({ text: "One.", tokens: 30_000 }, { text: "Two.", tokens: 250_000 });
+	await send(`first ${LONG}`);
+	await answered("One.");
+	await send(`second ${LONG}`);
+	await answered("Two.");
+
+	// Saved: after a restart, a new worker's first request goes past the default limit.
+	t = await t.restart(context);
+	model.answers.push({ text: "Three.", tokens: 251_000 });
+	await send("third");
+	await answered("Three.");
+	assert.deepEqual(kinds(), ["agent", "agent", "agent"]);
+
+	// The worker still runs, and its next request is above the new limit.
+	assert.ok((await t.workers(context))[session]);
+	await asOwner(async (ctx) => (await ctx.get(CompactionLimit, {})).set({ tokens: null }, ctx));
+	model.answers.push({ text: "Four.", tokens: 31_000 });
+	await send("fourth");
+	await answered("Four.");
+	assert.deepEqual(kinds().slice(3), ["summary", "agent"]);
 	assert.deepEqual(t.errors, []);
 });
 

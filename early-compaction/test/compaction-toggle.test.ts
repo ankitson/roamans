@@ -118,6 +118,45 @@ it("shows and switches the conversation's own auto-compaction", { skip: BROWSER_
 	assert.deepEqual(page.server.errors, []);
 });
 
+it("sets this Pi's limit in its Settings, and the switch follows", { skip: BROWSER_SKIP }, async () => {
+	const { browser } = page;
+	model.answers.push({ text: "One.", tokens: 180_000 });
+	await send("first");
+	await page.open(`/w/${pi}/${session}`);
+	await shows("due");
+
+	await page.open(`/w/${pi}/settings`);
+	await browser.click('[data-compaction-limit="200000"]');
+	await browser.wait(`document.querySelector("[data-compaction-limit-field]")?.value === "200K"`);
+	await shot("limit-sheet");
+	await typeLimit("50K");
+	await browser.click("[data-compaction-limit-save]");
+	await browser.wait(
+		`document.querySelector("[data-compaction-limit-sheet]")?.textContent.includes("from 100K to 10M")`,
+	);
+	await typeLimit("300k");
+	await browser.click("[data-compaction-limit-save]");
+	await browser.wait(`document.querySelector("[data-compaction-limit]")?.textContent.includes("300K")`);
+	await browser.wait(`document.querySelector("[data-compaction-limit-sheet]") === null`);
+	await shot("limit-row");
+	await page.open(`/w/${pi}/${session}`);
+	await shows("on");
+
+	await page.open(`/w/${pi}/settings`);
+	await browser.click('[data-compaction-limit="300000"]');
+	await browser.click("[data-compaction-limit-default]");
+	await browser.wait(`document.querySelector('[data-compaction-limit="200000"]') !== null`);
+	assert.deepEqual(browser.errors, []);
+	assert.deepEqual(page.server.errors, []);
+});
+
+/** Types over what the limit's field has. */
+async function typeLimit(text: string): Promise<void> {
+	await page.browser.click("[data-compaction-limit-field]");
+	await page.browser.evaluate(`document.querySelector("[data-compaction-limit-field]").select()`);
+	await page.browser.call("Input.insertText", { text });
+}
+
 const kinds = () => model.requests.map(({ kind }) => kind);
 
 const shows = (state: string) =>

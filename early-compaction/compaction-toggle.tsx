@@ -12,6 +12,7 @@ import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcr
 import { startTransition, useMemo, useOptimistic } from "react";
 import { type ConversationModel, compactionState, contextTokensOf, withCompaction } from "./compaction-state.ts";
 import styles from "./compaction-toggle.module.css";
+import { useCompactionLimit } from "./limit-setting.tsx";
 import { messages } from "./messages.ts";
 
 const SETTINGS = ["settings"] as const;
@@ -35,9 +36,10 @@ function Toggle({ session, conversation }: { readonly session: SessionId; readon
 	const [own, guess] = useOptimistic(saved);
 	const model = useConversationModel(session, conversation);
 	const context = useContextTokens(session, conversation);
+	const limit = useCompactionLimit()?.data.tokens;
 	const action = useAction(configure);
 	if (settings === undefined) return null;
-	const state = compactionState(own, model, context);
+	const state = compactionState(own, model, context, limit);
 	const toggle = () => {
 		if (configure === undefined) return;
 		const compaction = withCompaction(own, state === "off");

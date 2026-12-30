@@ -2,11 +2,11 @@
 // the run goes on after it, also when the worker restarts in between. Never compact from a plugin instead: a compaction
 // asked for by hand is not a step of the run.
 //
-// A new worker knows no model. The limit has to be there when its first request is checked, or a chat whose worker stops
+// A new worker knows no model and not this Pi's limit. The limit has to be there when its first request is checked, or a chat whose worker stops
 // between its turns would never compact early. Only prompt sections run before that check (hooks run after it), so a
-// section without any text learns the model.
+// section without any text learns both.
 
-import { type Context, contribute, defineFacet, withTicks } from "@earendil-works/pi-roam/v1";
+import { type Context, contribute, defineFacet, until, withTicks } from "@earendil-works/pi-roam/v1";
 import { type ModelId, type ProviderId, SessionModels } from "@earendil-works/pi-roam/v1/providers";
 import {
 	type Api,
@@ -19,12 +19,19 @@ import {
 } from "@earendil-works/pi-roam/v1/worker";
 import { HarnessPlugins, HarnessSettings } from "@earendil-works/pi-roam/v1/worker/harness";
 import { CompactionLimits } from "./compaction-limits.ts";
+import { CompactionLimit } from "./contract.ts";
 import { earlyCompactionPlugin } from "./plugin.ts";
 
 export default defineFacet((host) => {
 	contribute(host, earlyCompactionPlugin.id("limits"), (part) => {
 		const { session } = part.registry(WorkerRuntime).value;
 		const limits = new CompactionLimits();
+		// A limit changed while the worker runs counts from its next request on.
+		part.on(part.get(CompactionLimit, {}).tokens, ({ value }) => limits.compactAt(value));
+
+		/** This Pi's limit, from the server. */
+		const currentLimit = (context: Context) =>
+			chord(async (ctx) => until((await ctx.get(CompactionLimit, {})).tokens, () => true, ctx), context);
 
 		/** The context window of a model this session's agents may use, from the server. */
 		const contextWindow = (provider: string, model: string, context: Context) =>
@@ -47,8 +54,13 @@ export default defineFacet((host) => {
 						render: async ({ agent: { model } }, context) => {
 							if (model === undefined) return undefined;
 							const key = `${model.provider}/${model.modelId}`;
-							if (!limits.knows(key))
-								limits.learn(key, await contextWindow(model.provider, model.modelId, context));
+							if (limits.knows(key)) return undefined;
+							const [limit, window] = await Promise.all([
+								currentLimit(context),
+								contextWindow(model.provider, model.modelId, context),
+							]);
+							limits.compactAt(limit);
+							limits.learn(key, window);
 							return undefined;
 						},
 					},

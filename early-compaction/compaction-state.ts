@@ -20,18 +20,20 @@ export type CompactionState = "off" | "on" | "due";
 /** The conversation's model as Durable names it (`provider/modelId`) and its context window. */
 export type ConversationModel = { readonly key: string; readonly contextWindow: number };
 
-/** The state of a conversation with its `own` settings; without a known model or context it is never due. */
+/** The state of a conversation with its `own` settings and this Pi's `limit`; with anything else unknown, never due. */
 export function compactionState(
 	own: CompactionSettings | null,
 	model: ConversationModel | undefined,
 	contextTokens: number | undefined,
+	limit: number | undefined,
 ): CompactionState {
 	const ownModel = model && own?.modelOverrides?.[model.key];
 	if (!(ownModel?.enabled ?? own?.enabled ?? true)) return "off";
-	if (model === undefined || model.contextWindow <= 0 || contextTokens === undefined) return "on";
+	if (model === undefined || model.contextWindow <= 0 || contextTokens === undefined || limit === undefined)
+		return "on";
 	const reserve =
 		ownModel?.reserveTokens ??
-		earlyReserveTokens(model.contextWindow) ??
+		earlyReserveTokens(model.contextWindow, limit) ??
 		own?.reserveTokens ??
 		DURABLE_RESERVE_TOKENS;
 	const background = ownModel?.backgroundTokens ?? own?.backgroundTokens ?? DURABLE_BACKGROUND_TOKENS;
