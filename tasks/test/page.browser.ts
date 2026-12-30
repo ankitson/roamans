@@ -90,6 +90,12 @@ for (const look of ["desktop-light", "desktop-dark", "phone-light"] as const) {
 				context,
 			);
 			beside = await makeSession("Board", "Here.");
+			// These cases start new sessions, also for tasks made beside this chat (start-in.browser.ts has the choices).
+			const owner = await page.server.client(page.as, context);
+			await owner.root(
+				async (ctx) => (await ctx.get(own.Board, {})).setDefaultStart({ target: null }, ctx),
+				context,
+			);
 			await language("en");
 			// The upstream plugin's only catalog is English. Use that locale for the
 			// coexistence run; switch language on every standalone board instead.
@@ -138,7 +144,7 @@ for (const look of ["desktop-light", "desktop-dark", "phone-light"] as const) {
 						await target.add({ title, column: "done", priority: "high" }, ctx);
 				}, context);
 				if (!withLegacy) {
-					assert.match(await b.text('[aria-label="Filter by discussion or space"]'), /This discussion/);
+					assert.match(await b.text('[aria-label="Filter by discussion or space"]'), /All tasks/);
 					await selectScope("No discussion");
 				}
 				if (withLegacy) {
@@ -497,8 +503,7 @@ for (const look of ["desktop-light", "desktop-dark", "phone-light"] as const) {
 			await language("en");
 			await openBoard();
 			await b.wait(`${card("Call the bank")}!==undefined`);
-			assert.ok(await b.evaluate(`${card("From the app")}===undefined`));
-			await selectScope("All tasks");
+			// Beside a chat too, the board opens on every session's tasks.
 			await b.wait(`${card("From the app", "backlog")}!==undefined`);
 			await b.evaluate(`${card("From the app")}.querySelector('button').setAttribute('data-open-global','')`);
 			await b.click("[data-open-global]");

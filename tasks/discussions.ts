@@ -1,10 +1,11 @@
 import type { SpaceScope } from "./spaces.ts";
 export type Scope = SpaceScope | "allTasks" | "thisDiscussion" | "unlinked";
-export const defaultScope = (current?: string): Scope => (current ? "thisDiscussion" : "allTasks");
+/** What a board shows when it opens, also beside a chat: every session's tasks. */
+export const FIRST_SCOPE: Scope = "allTasks";
 
 /** When the current chat moves out of the selected space, return to that chat rather than the whole board. */
 export function resolveScope(selected: Scope, options: readonly { value: Scope }[], current?: string): Scope {
-	return options.some((option) => option.value === selected) ? selected : defaultScope(current);
+	return options.some((option) => option.value === selected) ? selected : current ? "thisDiscussion" : "allTasks";
 }
 export function inScope(
 	card: { session?: string | undefined; discussions?: readonly string[] | undefined },

@@ -22,7 +22,7 @@ import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/ses
 import { firstMessage, type SessionStanding, sessionName, startStep } from "./cards.ts";
 import { messages } from "./messages.ts";
 import type { BoardStore } from "./own.server.ts";
-import type { Card, StartTarget, TaskId } from "./own.ts";
+import { type Card, CREATOR, type StartTarget, type TaskId } from "./own.ts";
 import { hasSession } from "./store.ts";
 
 const archivedSession = () =>
@@ -123,8 +123,9 @@ export function sessionStarter() {
 			if (step === "make" || session === undefined) {
 				// Its session was removed: the link names nothing any more.
 				if (session !== undefined) await store.unlink({ task, session }, ctx);
-				// The task's own choice, else the board's default; `null` is a new session.
-				const target = card.startIn === undefined ? await defaultStart(store, ctx) : card.startIn;
+				// The task's own choice, else the board's default; `null` is a new session, as for a task made in none.
+				const chosen = card.startIn === undefined ? await defaultStart(store, ctx) : card.startIn;
+				const target = chosen === CREATOR ? (card.creator ?? null) : chosen;
 				if (target !== null) {
 					if ((await standingOf(target, ctx)) !== "live") throw noTarget();
 					await checkMaySend(target, ctx);
@@ -165,7 +166,7 @@ export function sessionStarter() {
 }
 
 async function defaultStart(store: Reference<typeof BoardStore>, ctx: Ctx<PiRoamPrincipal>): Promise<StartTarget> {
-	return (await until(store.defaultStart, (now) => now !== undefined, ctx)) ?? null;
+	return (await until(store.defaultStart, (now) => now !== undefined, ctx)) as StartTarget;
 }
 
 /**

@@ -7,7 +7,9 @@ switcher, or **+ → Tasks** beside a chat.
 
 ▶ on a card gives the task to a session, as your message: its title, its description and its id on the board.
 
-- **Start tasks in**, above the board, is the default: a new session, or one you already have.
+- **Start tasks in**, above the board, is the default. It is **Creator** until you change it: the session the task was
+  made in, by an agent there or by you beside its chat. A task made in no session starts in a new one. Or choose
+  **New session**, or one you already have.
 - The picker beside a card's ▶ chooses for that task alone. "Default: …" follows the board again.
 
 Several tasks may go to one session. One that is working takes a task when its run ends. If the chosen session was

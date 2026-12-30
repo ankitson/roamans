@@ -960,9 +960,9 @@
 
   // ---- Pi: keys for all of it --------------------------------------------
   //
-  // The game holds the mouse, so nothing may need it. Escape also leaves full
-  // screen (the browser's own), so `.` stands for it. This runs before the
-  // engine's listeners: its script loads after this one.
+  // The game holds the mouse, so nothing may need it. Escape is kept from the
+  // game (below), so `.` stands for it. This runs before the engine's
+  // listeners: its script loads after this one.
   function tapEscape() {
     const send = (type) => document.dispatchEvent(new KeyboardEvent(type, {
       code: 'Escape', key: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true,
@@ -997,6 +997,16 @@
     event.stopImmediatePropagation();
     if (!event.repeat) key.run();
   }, true);
+
+  // A real Escape is the browser's alone: it releases the mouse and never
+  // reaches the game, whose own Escape is `.`.
+  for (const type of ['keydown', 'keyup', 'keypress']) {
+    window.addEventListener(type, (event) => {
+      if (event.key !== 'Escape' || !event.isTrusted || !state.launched || state.exited) return;
+      event.stopImmediatePropagation();
+      if (type === 'keydown' && document.pointerLockElement) document.exitPointerLock();
+    }, true);
+  }
 
   // ---- Fullscreen toggle -------------------------------------------------
   //
