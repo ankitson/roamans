@@ -1,0 +1,14 @@
+/* A session's tab is a column it has to fill; the app gives it a height. */
+.frame {
+	display: block;
+	flex: 1 1 auto;
+	align-self: stretch;
+	inline-size: 100%;
+	block-size: 100%;
+	min-block-size: 0;
+	border: 0;
+}
+
+.unset {
+	padding: 32px 20px;
+}
