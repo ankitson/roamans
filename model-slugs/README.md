@@ -30,5 +30,5 @@ It replaces Pi's own model picker, written against Pi Roam 1.12.0: changes to th
 here until this plugin follows them. Only one plugin can replace the picker.
 
 The picker's structure, styles and `data-providers-*` marks follow Pi Roam's own (`plugins/providers/model-picker.tsx`,
-by Earendil Inc.). The way of replacing it is from andornaut's
+by Earendil Inc., MIT: `THIRD-PARTY-LICENSE`). The way of replacing it is from andornaut's
 [pi-roam-model-filter](https://github.com/andornaut/pi-roam-model-filter) (MIT).
