@@ -2,6 +2,8 @@
 // per file and folder, keyed by path). It keeps each edition of a game apart; Doom's go on in The Ultimate Doom, whose
 // levels are the same, so they can be copied there. Only while no game runs: a running one writes back what it knows.
 
+import { zipOf } from "./zip.ts";
+
 const DATABASE = "/home/web_user/.config";
 const STORE = "FILE_DATA";
 const SAVES = `${DATABASE}/uzdoom/savegames`;
@@ -50,6 +52,37 @@ export async function bringSaves(edition: string): Promise<void> {
 		database.close();
 	}
 }
+
+/** How many saves this browser keeps, of all games. */
+export async function countSaves(): Promise<number> {
+	const database = await opened();
+	if (database === undefined) return 0;
+	try {
+		const keys = await answered(database.transaction(STORE).objectStore(STORE).getAllKeys());
+		return keys.filter(isSave).length;
+	} finally {
+		database.close();
+	}
+}
+
+/** All saves in one zip, a folder per game as UZDoom has them on a computer. */
+export async function zipSaves(): Promise<Blob> {
+	const database = await opened();
+	if (database === undefined) return new Blob([zipOf([])]);
+	try {
+		const rows = database.transaction(STORE).objectStore(STORE);
+		const files = [];
+		for (const key of (await answered(rows.getAllKeys())).filter(isSave)) {
+			const { timestamp, contents }: Row = await answered(rows.get(key));
+			if (contents !== undefined) files.push({ name: String(key).slice(SAVES.length + 1), at: timestamp, contents });
+		}
+		return new Blob([zipOf(files)], { type: "application/zip" });
+	} finally {
+		database.close();
+	}
+}
+
+const isSave = (key: IDBValidKey) => String(key).startsWith(`${SAVES}/`) && String(key).endsWith(".zds");
 
 /** The paths of Doom's saves not copied to `edition` yet. */
 async function waiting(rows: IDBObjectStore, edition: string): Promise<readonly string[]> {

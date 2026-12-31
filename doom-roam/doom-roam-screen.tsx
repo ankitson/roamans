@@ -7,7 +7,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { DoomRoamLibrary, ENGINE_VERSIONS, type Engine, ISOLATE_COOKIE, PLAY_PATH } from "./contract.ts";
 import styles from "./doom-roam.module.css";
 import { messages } from "./messages.ts";
-import { bringSaves, savesToBring } from "./uzdoom-saves.ts";
+import { bringSaves, countSaves, savesToBring, zipSaves } from "./uzdoom-saves.ts";
 
 const NO_READ = [] as const;
 
@@ -164,6 +164,7 @@ function Games({
 					</li>
 				))}
 			</ul>
+			<DownloadSaves />
 			<Folders
 				error={error}
 				folders={library.folders}
@@ -208,6 +209,37 @@ function BringSaves({ edition }: { readonly edition: string }) {
 				</Button>
 			)}
 		</>
+	);
+}
+
+/** Downloads UZDoom's saves of all games as one zip; drawn while this browser has any. */
+function DownloadSaves() {
+	const { t } = useMessages(messages);
+	const [count, setCount] = useState(0);
+	const [failed, setFailed] = useState<string>();
+	useEffect(() => {
+		countSaves().then(setCount, () => setCount(0));
+	}, []);
+	const download = () =>
+		zipSaves().then(
+			(zip) => {
+				const link = document.createElement("a");
+				link.href = URL.createObjectURL(zip);
+				link.download = "uzdoom-saves.zip";
+				link.click();
+				setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+			},
+			(error: unknown) => setFailed(String(error)),
+		);
+	if (count === 0) return null;
+	return (
+		<div className={styles.notice} data-doom-roam-saves="">
+			<Text>{t("downloadHint")}</Text>
+			<ErrorLine text={failed} />
+			<Button hierarchy="secondary" onClick={download}>
+				{t("download", count)}
+			</Button>
+		</div>
 	);
 }
 

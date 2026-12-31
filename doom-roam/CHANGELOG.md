@@ -1,3 +1,9 @@
+## [0.2.0]
+
+### Added
+
+- *Download saves*: UZDoom's saved games of this browser as one zip, to go on playing in UZDoom on a computer.
+
 ## [0.1.2]
 
 ### Changed

@@ -15,6 +15,9 @@ export const messages = doomRoamPlugin.messages({
 		filesHint: "Pick a WAD and mods in this browser. They stay in it.",
 		bring: (count: number) => `Copy ${count} ${count === 1 ? "save" : "saves"} from Doom`,
 		brought: "Copied",
+		download: (count: number) => `Download ${count} ${count === 1 ? "save" : "saves"}`,
+		downloadHint:
+			"UZDoom's saved games in this browser, as one zip. On a Mac, UZDoom looks for its folders in Documents/UZDoom/Savegames.",
 		here: "Play here",
 		tab: "Open in a new tab",
 		back: "Quit the game",
