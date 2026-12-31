@@ -1,0 +1,228 @@
+/* The model picker (`slug-picker.tsx`): its triggers, the rows with their slugs, and the slugs offered. */
+
+.picker {
+	display: inline-flex;
+	flex: 0 1 auto;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+/* The model gives way first where a row is too narrow for both triggers. */
+.model {
+	flex: 0 1000 auto;
+	inline-size: auto;
+	min-inline-size: 0;
+}
+
+.level {
+	flex: 0 1 auto;
+	inline-size: auto;
+	min-inline-size: 0;
+}
+
+.toolbar {
+	font: var(--semantic-typography-ui-secondary);
+	letter-spacing: var(--semantic-typography-ui-secondary-letter-spacing);
+}
+
+.plain {
+	padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
+}
+
+/* In a settings row the trigger looks like the row's value, and its press area is the whole row. */
+.settings {
+	position: static;
+	justify-content: flex-end;
+	max-inline-size: 100%;
+	padding-inline: 0;
+	background: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.settings::after {
+	position: absolute;
+	inset: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+	content: "";
+}
+
+.settings:focus-visible {
+	border-color: transparent;
+	outline: none;
+}
+
+.settings:focus-visible::after {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-halo));
+}
+
+.chosen {
+	display: flex;
+	align-items: center;
+	column-gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.name,
+.aside {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.aside {
+	flex: 0 1000 auto;
+	color: var(--semantic-color-text-secondary);
+}
+
+.short {
+	display: none;
+}
+
+/* A phone's composer: no provider beside the model, and the level's short name. */
+@container (inline-size <= 40rem) {
+	.toolbar .aside,
+	.toolbar .long {
+		display: none;
+	}
+
+	.toolbar .short {
+		display: inline;
+	}
+}
+
+.sheet {
+	display: flex;
+	flex-direction: column;
+	max-block-size: min(calc((100dvh - var(--drawer-keyboard-inset, 0px)) * 0.6), 36rem);
+}
+
+/* A row: the name, its slug beside it where both fit and else below it, then the provider and the check. */
+.row {
+	align-items: center;
+}
+
+.row > :last-child {
+	align-self: center;
+}
+
+.words {
+	display: flex;
+	flex: 1 1 auto;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.slug {
+	max-inline-size: 100%;
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font-size: 0.8em;
+	line-height: 1.4;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.provider {
+	flex: 0 0 auto;
+	max-inline-size: 40%;
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.none {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-medium);
+}
+
+/* What can be pressed above the list: "No model" and the slugs offered. */
+.offers {
+	flex: 0 0 auto;
+	max-block-size: 12rem;
+	overflow-y: auto;
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.above {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	inline-size: 100%;
+	min-block-size: var(--semantic-dimension-size-large);
+	padding-inline: calc(
+		var(--semantic-dimension-space-padding-x-small) +
+		var(--semantic-dimension-space-control-padding-inline-small)
+	);
+	border: 0;
+	background: none;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	text-align: start;
+	cursor: pointer;
+}
+
+.above > svg {
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+}
+
+/* A typed slug in Settings, with its Remove. */
+.typed {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-x-small);
+}
+
+/* A slug's end tells its variant: an offered or typed one wraps instead of being cut. */
+.use {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.above[data-first] {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+@media (hover: hover) {
+	.above:hover,
+	.settings:hover::after {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+.above:active,
+.settings:active::after {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.above:disabled {
+	color: var(--semantic-color-text-secondary);
+	cursor: default;
+}
+
+.above:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-halo));
+}
+
+.said {
+	flex: 0 0 auto;
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-medium);
+}

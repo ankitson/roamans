@@ -11,6 +11,7 @@ Plugins for [Pi Roam](https://pi.dev), one folder each:
 | [`tasks`](tasks/README.md) | A Kanban board whose tasks start in a new session or one you choose, with tools for agents. |
 | [`familiar`](familiar/README.md) | A companion agent's own app beside a chat, and a wake-up for the session that relays it. |
 | [`thread-import`](thread-import/README.md) | Imports conversations from T3 Code as sessions with their full history. |
+| [`model-slugs`](model-slugs/README.md) | Shows each model's slug in the model picker, and takes one that isn't listed, such as `openai/gpt-oss-20b:nitro`. |
 
 ## Install
 

@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "ankit.model-slugs",
+	"version": "0.1.0",
+	"title": "Model slugs",
+	"description": "Shows each model's slug in the model picker, and takes one that isn't listed, with suffixes such as :free or :nitro.",
+	"icon": "smart_toy",
+	"requires": ["pi.providers", "pi.harness"]
+}
