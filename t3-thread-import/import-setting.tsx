@@ -47,7 +47,7 @@ export function ImportSettingRow() {
 	return (
 		<>
 			<ValueRow
-				data={{ "data-thread-import": state.running ? "running" : "idle" }}
+				data={{ "data-t3-thread-import": state.running ? "running" : "idle" }}
 				label={t("name")}
 				onChoose={() => setOpen(true)}
 				Icon={DownloadIcon}
@@ -56,7 +56,7 @@ export function ImportSettingRow() {
 			{open ? (
 				<RowSheet
 					Icon={DownloadIcon}
-					data={{ "data-thread-import-sheet": "" }}
+					data={{ "data-t3-thread-import-sheet": "" }}
 					line={t("line")}
 					note={t("note")}
 					onClose={() => setOpen(false)}
@@ -66,7 +66,7 @@ export function ImportSettingRow() {
 						<>
 							<RowList>
 								<InputRow
-									data={{ "data-thread-import-folder": "" }}
+									data={{ "data-t3-thread-import-folder": "" }}
 									label={t("folder")}
 									onChange={(next) => {
 										setFolder(next);
@@ -79,11 +79,11 @@ export function ImportSettingRow() {
 							{state.running ? <p>{running}</p> : null}
 							{shown === undefined ? null : <TallyLines done={checked === undefined} tally={shown} />}
 							<ErrorLine text={action.error ?? state.error} />
-							<Button data-thread-import-check="" disabled={busy} onClick={() => void check()}>
+							<Button data-t3-thread-import-check="" disabled={busy} onClick={() => void check()}>
 								{t("check")}
 							</Button>
 							<Button
-								data-thread-import-start=""
+								data-t3-thread-import-start=""
 								disabled={busy || checked === undefined}
 								onClick={() => void start()}
 							>
@@ -103,7 +103,7 @@ function TallyLines({ tally, done }: { readonly tally: Tally; readonly done: boo
 	const { counts, failures, known, newProjects, archived } = tally;
 	const fresh = tally.threads - known - (done ? failures.length : 0);
 	return (
-		<ul data-thread-import-tally="">
+		<ul data-t3-thread-import-tally="">
 			<li>{t(done ? "imported" : "found", fresh, known)}</li>
 			<li>{t("counts", counts.user + counts.assistant, counts.calls, counts.images)}</li>
 			<li>{t("archived", archived)}</li>

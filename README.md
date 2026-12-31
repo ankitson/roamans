@@ -8,9 +8,9 @@ Plugins for [Pi Roam](https://pi.dev), one folder each:
 | [`orbit`](orbit/README.md) | Your sessions as a live solar system. |
 | [`t3-watch`](t3-watch/README.md) | Wakes a session when a T3 Code thread it started finishes or needs input. |
 | [`early-compaction`](early-compaction/README.md) | Compacts every conversation at 200K tokens or the limit you set, however large its model's window. |
-| [`tasks`](tasks/README.md) | A Kanban board whose tasks start in a new session or one you choose, with tools for agents. |
+| [`tasks`](tasks/README.md) | A Kanban board whose tasks start in a new session or one you choose, with tools for agents. A fork of [Tasks by Edikabe](https://github.com/edikabe/pi-roam-tasks). |
 | [`familiar`](familiar/README.md) | A companion agent's own app beside a chat, and a wake-up for the session that relays it. |
-| [`thread-import`](thread-import/README.md) | Imports conversations from T3 Code as sessions with their full history. |
+| [`t3-thread-import`](t3-thread-import/README.md) | Imports conversations from T3 Code as sessions with their full history. |
 | [`model-slugs`](model-slugs/README.md) | Shows each model's slug in the model picker, and takes one that isn't listed, such as `openai/gpt-oss-20b:nitro`. |
 
 ## Install

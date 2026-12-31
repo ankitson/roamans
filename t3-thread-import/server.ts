@@ -80,7 +80,7 @@ const Importer = threadImportPlugin.local("importer", {
 });
 
 const access: Admit<typeof ThreadImport, PiRoamPrincipal> = (_params, principal, self) => {
-	if (principal.kind !== "person") return constant(deny("thread-import: an owner of this Pi only"));
+	if (principal.kind !== "person") return constant(deny("t3-thread-import: an owner of this Pi only"));
 	const { owner } = self.get(OwnerAccess, { callerKey: callerKey(principal) });
 	return self.derive([owner], ([is]) =>
 		allow({ by: is === true ? { person: principal.person, name: principal.name } : null }),
@@ -135,7 +135,7 @@ export default defineFacet((host) => {
 				} catch (error) {
 					if (aborted(context)) throw error;
 					// One thread that fails leaves the others; a second run goes on with it.
-					reportError("thread-import: a thread was not imported", error, context);
+					reportError("t3-thread-import: a thread was not imported", error, context);
 					tally.failures.push({ file, reason: messageOf(error) });
 				}
 			}
@@ -247,7 +247,7 @@ export default defineFacet((host) => {
 				return tally;
 			},
 			start: async (job, ctx) => {
-				if (kept.value.job !== null) throw invalid("args", "thread-import: an import runs already");
+				if (kept.value.job !== null) throw invalid("args", "t3-thread-import: an import runs already");
 				await bundleFiles(job.folder);
 				await kept.change((draft) => {
 					draft.job = { ...job, by: { ...job.by } };
@@ -262,7 +262,7 @@ export default defineFacet((host) => {
 		(_params, _principal, { by }, self) => {
 			const importer = self.get(Importer, {});
 			const owner = () => {
-				if (by === null) throw forbidden("thread-import: only an owner of this Pi may import");
+				if (by === null) throw forbidden("t3-thread-import: only an owner of this Pi may import");
 				return by;
 			};
 			return {
@@ -313,7 +313,7 @@ async function bundleFiles(folder: string): Promise<string[]> {
 	const names = isAbsolute(folder) ? await readdir(folder).catch(() => []) : [];
 	const files = names.filter((name) => name.endsWith(".json")).sort();
 	if (files.length === 0)
-		throw invalid("args", "thread-import: no bundle there: give the full path of a folder with exported threads");
+		throw invalid("args", "t3-thread-import: no bundle there: give the full path of a folder with exported threads");
 	return files;
 }
 

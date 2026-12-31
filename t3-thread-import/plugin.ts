@@ -2,4 +2,4 @@
 
 import { plugin } from "@earendil-works/pi-roam/v1";
 
-export const threadImportPlugin = plugin("ankit.thread-import");
+export const threadImportPlugin = plugin("ankit.t3-thread-import");

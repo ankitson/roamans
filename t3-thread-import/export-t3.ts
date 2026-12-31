@@ -1,4 +1,4 @@
-// Makes a bundle of T3 Code's threads (`node thread-import/export-t3.ts --help`): one file per thread, for the import
+// Makes a bundle of T3 Code's threads (`node t3-thread-import/export-t3.ts --help`): one file per thread, for the import
 // in Settings. Without `--out` it writes nothing and only reports what it would. It never prints a thread's words.
 
 import { mkdir, writeFile } from "node:fs/promises";
@@ -7,7 +7,7 @@ import { parseArgs } from "node:util";
 import { type Counts, countThread, noCounts } from "./format.ts";
 import { T3Reader } from "./read-t3.ts";
 
-const USAGE = `node thread-import/export-t3.ts --db <copy of statev2.sqlite> [options]
+const USAGE = `node t3-thread-import/export-t3.ts --db <copy of statev2.sqlite> [options]
 
   --out <folder>          write the bundle there (left out: a dry run)
   --attachments <folder>  T3's attachments folder

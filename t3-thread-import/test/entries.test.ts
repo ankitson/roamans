@@ -24,7 +24,7 @@ it("starts a long thread's context at a person's message, and leaves a short one
 	assert.equal(talk[start]!.role, "user");
 	assert.equal(talk[start]!.id, "u7");
 	const last = entriesOf(talk, "T3 Code", PERSON, 3_500).at(-1)!;
-	assert.deepEqual(last.head, { request: "ankit.thread-import:u7" });
+	assert.deepEqual(last.head, { request: "ankit.t3-thread-import:u7" });
 });
 
 it("never starts the context at a result", () => {

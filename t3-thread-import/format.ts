@@ -3,7 +3,7 @@
 // is a folder with one such file per thread.
 
 /** The format's name and version, first in every file: a file of another version is refused, never guessed at. */
-export const THREAD_FORMAT = "thread-import/1";
+export const THREAD_FORMAT = "t3-thread-import/1";
 
 export type ImportImage = { readonly mimeType: string; readonly data: string };
 

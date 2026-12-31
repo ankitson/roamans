@@ -33,7 +33,9 @@ export default defineFacet((host) => {
 		},
 		{
 			admit: (_params, principal) =>
-				constant(principal.kind === "server" ? allow({}) : deny("thread-import: the server only writes history")),
+				constant(
+					principal.kind === "server" ? allow({}) : deny("t3-thread-import: the server only writes history"),
+				),
 		},
 	);
 });
@@ -44,13 +46,13 @@ async function append(
 	{ request: requestId, kind, data, model, head }: HistoryEntry,
 	context: Context,
 ): Promise<void> {
-	if (open.closing) throw forbidden("thread-import: this session's work ended");
+	if (open.closing) throw forbidden("t3-thread-import: this session's work ended");
 	await conversation.commit(async (tx) => {
 		if ((await tx.submissionByRequest(conversation.id, requestId)) !== undefined) return;
 		let first = head === "self" ? head : undefined;
 		if (typeof head === "object") {
 			const kept = (await tx.submissionByRequest(conversation.id, head.request))?.entry;
-			if (kept === undefined) throw new Error(`thread-import: no entry for ${head.request}`);
+			if (kept === undefined) throw new Error(`t3-thread-import: no entry for ${head.request}`);
 			first = kept as never;
 		}
 		// Cast: `entriesOf` makes Durable's own messages, which its types can't see through the wire's JSON.

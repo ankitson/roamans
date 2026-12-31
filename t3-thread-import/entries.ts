@@ -21,9 +21,9 @@ export const CONTEXT_TOKENS = 100_000;
 const ASSISTANT = "pi.assistant";
 const RESULT = "pi.tool-result";
 const COMPACTION = "pi.compaction";
-export const NOTICE = "ankit.thread-import.notice";
+export const NOTICE = "ankit.t3-thread-import.notice";
 
-const PLUGIN = "ankit.thread-import";
+const PLUGIN = "ankit.t3-thread-import";
 const NO_USAGE = {
 	input: 0,
 	output: 0,

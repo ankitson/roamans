@@ -7,7 +7,7 @@ import type { NoticeData } from "./own.ts";
 
 export function Notice({ entry: { data } }: EntryRendererProps<NoticeData>) {
 	return (
-		<Stack className={styles.notice} data-thread-import-notice="" gap="xxSmall">
+		<Stack className={styles.notice} data-t3-thread-import-notice="" gap="xxSmall">
 			<Text>{data.title}</Text>
 			{data.text === "" ? null : <Text>{data.text.length > 600 ? `${data.text.slice(0, 600)}…` : data.text}</Text>}
 		</Stack>

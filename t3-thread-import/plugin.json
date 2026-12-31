@@ -1,7 +1,7 @@
 {
-	"name": "ankit.thread-import",
-	"version": "0.1.0",
-	"title": "Thread import",
+	"name": "ankit.t3-thread-import",
+	"version": "0.2.0",
+	"title": "T3 thread import",
 	"description": "Imports conversations from T3 Code as sessions with their full history.",
 	"requires": ["pi.coding", "pi.environments", "pi.harness", "pi.sessions", "pi.transcript"],
 	"icon": "download"

@@ -2,7 +2,7 @@
 	"name": "roamans",
 	"version": "0.1.0",
 	"private": true,
-	"description": "Plugins for Pi Roam: Doom Roam, Orbit, T3 Code watch, Early compaction, Tasks, Familiar, Thread import and Model slugs.",
+	"description": "Plugins for Pi Roam: Doom Roam, Orbit, T3 Code watch, Early compaction, Tasks, Familiar, T3 thread import and Model slugs.",
 	"type": "module",
 	"chord": {
 		"plugins": [
@@ -12,7 +12,7 @@
 			"early-compaction",
 			"tasks",
 			"familiar",
-			"thread-import",
+			"t3-thread-import",
 			"model-slugs"
 		]
 	},

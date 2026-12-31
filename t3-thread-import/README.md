@@ -1,4 +1,4 @@
-# Thread import
+# T3 thread import
 
 Makes conversations from other coding agents sessions of this Pi, with their full history: messages, answers, stored
 thinking, tool calls with their arguments and results, images, and their original times. They look like any session, and
@@ -15,7 +15,7 @@ didn't keep (edit arguments, images, full output).
 
    ```sh
    umask 077
-   node thread-import/export-t3.ts --db t3.sqlite --attachments <userdata>/attachments \
+   node t3-thread-import/export-t3.ts --db t3.sqlite --attachments <userdata>/attachments \
      --pi ~/.pi/agent/sessions --claude ~/.claude/projects --out bundle
    ```
 
