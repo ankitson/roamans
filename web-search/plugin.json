@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "ankit.web-search",
+	"version": "0.1.0",
+	"title": "Web search",
+	"description": "WebSearch and WebFetch for every agent: search through your own SearXNG with Exa as its backup, and web pages as Markdown.",
+	"icon": "public",
+	"requires": ["pi.harness"]
+}
