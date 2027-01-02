@@ -6,6 +6,7 @@ export const messages = sideChatPlugin.messages({
 	en: {
 		title: "Side chat",
 		tooltip: "Open forked side chat (btw)",
+		slashHint: "Fork a side chat (optional prompt)",
 		openFor: (question: string) => `Side chat: ${question}`,
 		placeholder: "Question (optional)",
 		open: "Open side chat",
@@ -16,6 +17,7 @@ export const messages = sideChatPlugin.messages({
 	de: {
 		title: "Nebenchat",
 		tooltip: "Abgezweigten Nebenchat öffnen (btw)",
+		slashHint: "Nebenchat abzweigen (optionale Frage)",
 		openFor: (question: string) => `Nebenchat: ${question}`,
 		placeholder: "Frage (optional)",
 		open: "Nebenchat öffnen",

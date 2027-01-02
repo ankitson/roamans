@@ -11,6 +11,7 @@ import { type StandInModel, standInModel } from "./stand-in-model.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const FIELD = "[data-command-menu] input";
+const PROMPT = "[data-composer-field] [data-message]";
 
 /** DevTools' bits of a key's modifiers. */
 const CTRL = 2;
@@ -39,44 +40,71 @@ after(async () => {
 });
 
 it(
-	"opens side chats beside the main one, from the button and from the command menu",
+	"opens side chats instantly from the button, via /btw & /side in the composer, and via ⌘K",
 	{
 		skip: BROWSER_SKIP,
 	},
 	async () => {
 		const { browser } = page;
-		// The button, with a question.
+
+		// 1. Clicking the fork button opens an empty side chat immediately without showing the picker modal.
 		await browser.click("[data-side-chat-open]");
-		await browser.wait(`document.querySelector(${JSON.stringify(FIELD)}) !== null`);
-		await shot("menu");
+		await browser.wait(
+			`${panes()}.length === 1 && document.body.textContent.includes("side-1") && document.querySelector("[data-command-menu]") === null`,
+		);
+		assert.equal(model.requests.length, 1);
+
+		// 2. Typing `/btw <prompt>` and pressing Enter forks with that message sent and clears the composer.
 		model.answer = () => ({ text: "It is 4711." });
-		await browser.type(FIELD, "which code?");
-		await enter("Side chat: which code?");
-		await browser.wait(`${panes()}.length === 1 && ${panes()}[0].textContent.includes("It is 4711.")`);
-		await browser.wait(`document.body.textContent.includes("side-1")`);
+		await browser.type(PROMPT, "/btw which code?");
+		await browser.wait(`!document.querySelector(${JSON.stringify(PROMPT)}).hasAttribute("data-popup-open")`);
+		await browser.enter();
+		await browser.wait(
+			`document.body.textContent.includes("side-2") && ${panes()}.at(-1).textContent.includes("It is 4711.")`,
+		);
+		await browser.wait(`document.querySelector(${JSON.stringify(PROMPT)}).textContent.trim() === ""`);
+		assert.equal(model.requests.length, 2);
+		assert.match(model.requests[1]!, /which code\?/);
 		await shot("answered");
 
-		// The button, without one: a tab that waits.
-		await browser.click("[data-side-chat-open]");
-		await browser.wait(`document.querySelector(${JSON.stringify(FIELD)}) !== null`);
-		await enter("Open side chat");
-		await browser.wait(`document.body.textContent.includes("side-2")`);
+		// 3. Picking `/btw` from the `/` menu and pressing Enter with no prompt opens an empty side chat.
+		await browser.type(PROMPT, "/bt");
+		await browser.wait(
+			`document.querySelector(${JSON.stringify(PROMPT)}).hasAttribute("data-popup-open") && document.body.textContent.includes("Fork a side chat")`,
+		);
+		await browser.enter(); // Picks `/btw ` from the `/` list.
+		await browser.wait(
+			`!document.querySelector(${JSON.stringify(PROMPT)}).hasAttribute("data-popup-open") && document.querySelector(${JSON.stringify(PROMPT)}).textContent.includes("/btw")`,
+		);
+		await browser.enter(); // Submits empty `/btw ` -> forks without sending.
+		await browser.wait(`document.body.textContent.includes("side-3")`);
+		await browser.wait(`document.querySelector(${JSON.stringify(PROMPT)}).textContent.trim() === ""`);
 		assert.equal(model.requests.length, 2);
 
-		// The command menu, from a typed question: one press asks it.
+		// 4. Typing `/side <prompt>` and clicking the Send button also forks with that message.
+		await browser.type(PROMPT, "/side via send button");
+		await browser.wait(`!document.querySelector(${JSON.stringify(PROMPT)}).hasAttribute("data-popup-open")`);
+		await browser.click("[data-composer-send]");
+		await browser.wait(
+			`document.body.textContent.includes("side-4") && ${panes()}.at(-1).textContent.includes("It is 4711.")`,
+		);
+		assert.equal(model.requests.length, 3);
+		assert.match(model.requests[2]!, /via send button/);
+
+		// 5. The command menu, from a typed question: one press asks it.
 		await browser.click("[data-command-menu-button]");
 		await browser.type(FIELD, "and by the way?");
 		await browser.wait(`document.querySelectorAll("[data-command-menu] [role=option]").length === 2`);
 		await shot("command");
 		await browser.click("[data-command-menu] [role=option]:last-of-type");
 		await browser.wait(
-			`document.body.textContent.includes("side-3") && ${panes()}.at(-1).textContent.includes("It is 4711.")`,
+			`document.body.textContent.includes("side-5") && ${panes()}.at(-1).textContent.includes("It is 4711.")`,
 		);
 		await browser.wait(`document.querySelector("[data-command-menu]") === null`);
-		assert.equal(model.requests.length, 3);
-		assert.match(model.requests[2]!, /and by the way\?/);
+		assert.equal(model.requests.length, 4);
+		assert.match(model.requests[3]!, /and by the way\?/);
 
-		// Its keys, while the focus is in a composer's text.
+		// 6. Its keys, while the focus is in a composer's text.
 		await browser.click("[data-composer-field] [contenteditable=true]");
 		const keys = { key: "S", code: "KeyS", windowsVirtualKeyCode: 83, modifiers: CTRL + SHIFT };
 		await browser.call("Input.dispatchKeyEvent", { type: "keyDown", ...keys });
@@ -87,14 +115,6 @@ it(
 );
 
 const panes = () => `[...document.querySelectorAll("[data-subagents-pane]")]`;
-
-/** Presses Enter once the menu highlights the choice that says `title`. */
-async function enter(title: string): Promise<void> {
-	await page.browser.wait(
-		`document.getElementById(document.querySelector(${JSON.stringify(FIELD)})?.getAttribute("aria-activedescendant"))?.textContent.includes(${JSON.stringify(title)})`,
-	);
-	await page.browser.enter();
-}
 
 async function shot(name: string): Promise<void> {
 	if (process.env.PI_ROAM_SHOTS)

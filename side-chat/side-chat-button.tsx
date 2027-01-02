@@ -1,7 +1,7 @@
-// The side chat's command and its button in the composer, both for the conversation that composer writes to. Both open
-// the same page of the command menu: its field takes the question, Enter forks the chat and opens the fork's tab.
+// The side chat's command, its instant fork button in the composer, and `/btw [prompt]` / `/side [prompt]` submit
+// interception inside the composer.
 
-import { IconButton, Tooltip } from "@earendil-works/elanor-react";
+import { Composer, IconButton, Tooltip } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import {
@@ -12,24 +12,20 @@ import {
 	useHeld,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
-import {
-	CommandGroup,
-	CommandItem,
-	useCommandMenuQuery,
-	useOpenCommandMenu,
-} from "@earendil-works/pi-roam/v1/web/commands";
+import { CommandGroup, CommandItem, useCommandMenuQuery } from "@earendil-works/pi-roam/v1/web/commands";
 import {
 	type ComposerButtonProps,
 	type OpenConversation,
 	useOpenConversation,
 } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { parseBtwCommand } from "./btw-command.ts";
 import { SideChat } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { sideChatPlugin } from "./plugin.ts";
 import styles from "./side-chat-button.module.css";
 
-/** Side chat: asks for the question, then opens the fork's tab. */
+/** Side chat: asks for the question in ⌘K (or opens via Cmd+Shift+S), then opens the fork's tab. */
 export const OpenSideChat: Command = {
 	id: sideChatPlugin.id("open"),
 	title: messages.message("title"),
@@ -54,17 +50,88 @@ export function SideChatButton({ where: { session, conversation } }: ComposerBut
 type Fork = { readonly session: SessionId; readonly from: ConversationKey; readonly open: OpenConversation };
 
 const NO_READ = [] as const;
+const TOUCH = "(pointer: coarse)";
 
 function ForkButton(fork: Fork) {
+	const { session, from, open } = fork;
 	const { t } = useMessages(messages);
-	const hold = useHeld(SideChat, { session: fork.session }, NO_READ);
-	const openMenu = useOpenCommandMenu();
-	const may = hold.kind === "ready" && hold.held.can.send !== undefined;
+	const hold = useHeld(SideChat, { session }, NO_READ);
+	const send = hold.kind === "ready" ? hold.held.can.send : undefined;
+	const action = useAction(send);
+	const actions = Composer.useActions();
+	const placeRef = useRef<HTMLSpanElement>(null);
+	const [forking, setForking] = useState(false);
+
+	const forkNow = useCallback(
+		async (prompt: string) => {
+			if (send === undefined) return undefined;
+			setForking(true);
+			try {
+				const made = await action.run((ctx) => send.fork({ from, prompt }, ctx));
+				if (made.kind === "done") open(made.value.conversation);
+				return made;
+			} finally {
+				setForking(false);
+			}
+		},
+		[action, send, from, open],
+	);
+
+	// Intercept Enter / Send on `/btw [prompt]` and `/side [prompt]` in capture phase before the composer sends them
+	// to the main conversation.
+	useEffect(() => {
+		if (send === undefined) return;
+		const panel = placeRef.current?.closest("[data-composer-footer]")?.parentElement;
+		if (!panel) return;
+
+		const submitBtw = (event: Event): boolean => {
+			const parsed = parseBtwCommand(actions.getValue());
+			if (parsed === undefined) return false;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			event.stopPropagation();
+			actions.insert("", { at: { start: 0, end: parsed.raw.length } });
+			actions.clearHistory();
+			void forkNow(parsed.prompt).then((made) => {
+				if (made !== undefined && made.kind === "failed" && actions.getValue().length === 0) {
+					actions.insert(parsed.raw, { at: { start: 0, end: 0 } });
+				}
+			});
+			return true;
+		};
+
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+			if (event.key !== "Enter" || event.shiftKey) return;
+			if (matchMedia(TOUCH).matches) return;
+			const target = event.target instanceof Element ? event.target : null;
+			const prompt = target?.closest("[data-message]");
+			if (prompt === null || prompt === undefined) return;
+			// Let an open suggestions popup handle Enter first (e.g. picking `/btw` from `/`).
+			if (prompt.hasAttribute("data-popup-open")) return;
+			submitBtw(event);
+		};
+
+		const onClick = (event: MouseEvent) => {
+			if (event.defaultPrevented || event.button !== 0) return;
+			const target = event.target instanceof Element ? event.target : null;
+			if (!target?.closest("[data-composer-send]")) return;
+			submitBtw(event);
+		};
+
+		panel.addEventListener("keydown", onKeyDown, true);
+		panel.addEventListener("click", onClick, true);
+		return () => {
+			panel.removeEventListener("keydown", onKeyDown, true);
+			panel.removeEventListener("click", onClick, true);
+		};
+	}, [send, actions, forkNow]);
+
 	const page = <QuestionPage {...fork} />;
-	useCommand(OpenSideChat, may ? () => ({ page }) : undefined);
-	if (!may || openMenu === undefined) return null;
+	useCommand(OpenSideChat, send !== undefined ? () => ({ page }) : undefined);
+	if (send === undefined) return null;
 	return (
-		<span className={styles.place}>
+		<span className={styles.place} ref={placeRef}>
 			<Tooltip.Root>
 				<Tooltip.Trigger
 					render={
@@ -72,8 +139,11 @@ function ForkButton(fork: Fork) {
 							aria-label={t("tooltip")}
 							className={styles.open}
 							data-side-chat-open=""
+							disabled={forking}
 							hierarchy="tertiary"
-							onClick={() => openMenu({ title: t("title"), page })}
+							onClick={() => {
+								void forkNow("");
+							}}
 						/>
 					}
 				>
