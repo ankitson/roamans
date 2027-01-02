@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.1]
+
+- The composer's control opens its settings in a popover above it instead of a sheet over the page.
+
 ## [0.4.0]
 
 - Handoff mode: at the limit, the agent is asked to write a note and go on in a fresh context, instead of the

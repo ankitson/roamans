@@ -36,3 +36,15 @@
 .control[aria-disabled] {
 	cursor: default;
 }
+
+/* The settings above the button. Elanor keeps a popover within the room there is, and scrolls it on a small screen. */
+.popup {
+	inline-size: min(22rem, calc(100vw - 1.5rem));
+	max-inline-size: none;
+	overscroll-behavior: contain;
+}
+
+.head {
+	padding-block-end: var(--semantic-dimension-space-padding-small);
+	padding-inline: var(--semantic-dimension-space-padding-small);
+}

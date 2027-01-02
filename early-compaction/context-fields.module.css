@@ -1,4 +1,9 @@
-/* The fields under a sheet's rows, in line with the rows' own text. */
+/* A mode's line takes the row up to its check; rows keep a third of their width for a value these don't have. */
+[data-context-modes] [data-context-mode][data-iconless] {
+	grid-template-columns: minmax(0, 1fr) max-content;
+}
+
+/* The fields under the mode rows, in line with the rows' own text. */
 .field {
 	padding-block-start: var(--semantic-dimension-space-padding-small);
 	padding-inline: var(--semantic-dimension-space-padding-small);

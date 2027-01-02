@@ -35,7 +35,7 @@ arrows pointing inwards for Compact, Pi Roam's handoff sign for Hand off.
   at) or asks for a handoff;
 - **faded**: both are off. The context then grows to the model's whole window, and requests fail once it is full.
 
-A press opens the conversation's settings: this Pi's default, Compact, Hand off or Off, and a limit and instructions of
+A press opens the conversation's settings in a popover: this Pi's default, Compact, Hand off or Off, and a limit and instructions of
 its own. Empty fields follow the defaults. It takes Configure on the session's agent; others only see the state.
 
 Off is the conversation's own compaction setting in Pi Roam (the session agent's `setCompaction`), so the control also

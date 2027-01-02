@@ -1,5 +1,5 @@
 // The composer's control of what a conversation does once its context is long, after the context's figures: an icon that
-// shows the mode and whether it is due, and the sheet it opens. It shows what is stored and the conversation's context,
+// shows the mode and whether it is due, and the popover it opens above itself. It shows what is stored and the conversation's context,
 // so every page and every other way to change them agree.
 
 import { IconButton, Tooltip } from "@earendil-works/elanor-react";
@@ -10,15 +10,17 @@ import {
 	type ConversationView,
 	ErrorLine,
 	MoveUpIcon,
-	RowSheet,
+	Popover,
+	RowNote,
 	useAction,
 	useHeld,
 	useMessages,
+	usePopup,
 } from "@earendil-works/pi-roam/v1/web";
 import { useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import type { ComposerButtonProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { startTransition, useMemo, useOptimistic, useState } from "react";
+import { startTransition, useMemo, useOptimistic, useRef } from "react";
 import styles from "./compaction-control.module.css";
 import {
 	type ConversationModel,
@@ -39,7 +41,7 @@ const CONVERSATIONS = ["conversations"] as const;
 const MODEL = ["model"] as const;
 const VIEW = ["view"] as const;
 
-/** What the sheet's rows choose: a mode of the conversation's own, or its compaction switched off. */
+/** What the popover's rows choose: a mode of the conversation's own, or its compaction switched off. */
 type Choice = ConversationOverrides["mode"] | "off";
 
 /** The composer's part: nothing outside a session's conversation. */
@@ -50,7 +52,9 @@ export function CompactionControl({ where: { session, conversation } }: Composer
 
 function Control({ session, conversation }: { readonly session: SessionId; readonly conversation: ConversationKey }) {
 	const { t } = useMessages(messages);
-	const [open, setOpen] = useState(false);
+	const popup = usePopup();
+	// Takes the focus as it opens: on its first row, the ring would look like a second choice.
+	const panel = useRef<HTMLDivElement>(null);
 	const agent = useSessionAgent(session, SETTINGS);
 	const held = agent.kind === "ready" ? agent.held : undefined;
 	const configure = held?.can.configure;
@@ -91,71 +95,82 @@ function Control({ session, conversation }: { readonly session: SessionId; reado
 			});
 		});
 	};
+	const editable = configure !== undefined && stored !== undefined && defaults !== undefined;
+	const button = (
+		<Tooltip.Trigger
+			render={
+				<IconButton
+					aria-disabled={!editable || undefined}
+					aria-label={text}
+					className={styles.control}
+					hierarchy="tertiary"
+				/>
+			}
+		>
+			{handsOff ? <MoveUpIcon /> : <InwardArrowsIcon />}
+		</Tooltip.Trigger>
+	);
 	return (
 		<span className={styles.place} data-compaction={state} data-compaction-mode={handsOff ? "handoff" : "compact"}>
-			<Tooltip.Root>
-				<Tooltip.Trigger
-					render={
-						<IconButton
-							aria-disabled={configure === undefined || undefined}
-							aria-haspopup="dialog"
-							aria-label={text}
-							className={styles.control}
-							hierarchy="tertiary"
-							onClick={() => setOpen(configure !== undefined)}
-						/>
-					}
-				>
-					{handsOff ? <MoveUpIcon /> : <InwardArrowsIcon />}
-				</Tooltip.Trigger>
+			<Tooltip.Root disabled={editable && popup.open}>
+				{editable ? (
+					<Popover.Root popup={popup}>
+						<Popover.Trigger render={button} />
+						<Popover.Portal>
+							<Popover.Positioner align="end" collisionPadding={12} side="top" sideOffset={6}>
+								<Popover.Popup
+									className={styles.popup}
+									data-compaction-popover=""
+									initialFocus={panel}
+									ref={panel}
+								>
+									<div className={styles.head}>
+										<Popover.Title>{t("title")}</Popover.Title>
+										<Popover.Description>{t("conversationLine")}</Popover.Description>
+									</div>
+									<ModeRows<Choice>
+										choices={[
+											{
+												value: "inherit",
+												name: t("inherit"),
+												description: t("inheritLine", t(defaults.mode), limitText(defaults.tokens)),
+											},
+											{ value: "compact", name: t("compact"), description: t("compactLine") },
+											{ value: "handoff", name: t("handoff"), description: t("handoffLine") },
+											{ value: "off", name: t("turnedOff"), description: t("offLine") },
+										]}
+										current={state === "off" ? "off" : overrides.mode}
+										disabled={action.pending}
+										onChoose={choose}
+									/>
+									<ErrorLine text={action.error} />
+									{state === "off" ? null : (
+										<>
+											<LimitFields
+												defaultInstructions={defaults.handoffInstructions}
+												defaultTokens={defaults.tokens}
+												handoff={mode === "handoff"}
+												instructions={overrides.handoffInstructions ?? ""}
+												onSaved={() => popup.onOpenChange(false)}
+												save={(change, ctx) => stored.plain.set({ conversation, ...change }, ctx)}
+												tokens={overrides.tokens}
+											/>
+											<RowNote>{t(handsOff ? "handoffNote" : "compactNote")}</RowNote>
+										</>
+									)}
+								</Popover.Popup>
+							</Popover.Positioner>
+						</Popover.Portal>
+					</Popover.Root>
+				) : (
+					button
+				)}
 				<Tooltip.Portal>
 					<Tooltip.Positioner side="top">
 						<Tooltip.Popup>{text}</Tooltip.Popup>
 					</Tooltip.Positioner>
 				</Tooltip.Portal>
 			</Tooltip.Root>
-			{open && configure !== undefined && stored !== undefined && defaults !== undefined ? (
-				<RowSheet
-					data={{ "data-compaction-sheet": "" }}
-					Icon={handsOff ? MoveUpIcon : InwardArrowsIcon}
-					line={t("conversationLine")}
-					note={state === "off" ? undefined : t(handsOff ? "handoffNote" : "compactNote")}
-					onClose={() => setOpen(false)}
-					title={t("title")}
-				>
-					{({ close }) => (
-						<>
-							<ModeRows<Choice>
-								choices={[
-									{
-										value: "inherit",
-										name: t("inherit"),
-										description: t("inheritLine", t(defaults.mode), limitText(defaults.tokens)),
-									},
-									{ value: "compact", name: t("compact"), description: t("compactLine") },
-									{ value: "handoff", name: t("handoff"), description: t("handoffLine") },
-									{ value: "off", name: t("turnedOff"), description: t("offLine") },
-								]}
-								current={state === "off" ? "off" : overrides.mode}
-								disabled={action.pending}
-								onChoose={choose}
-							/>
-							<ErrorLine text={action.error} />
-							{state === "off" ? null : (
-								<LimitFields
-									defaultInstructions={defaults.handoffInstructions}
-									defaultTokens={defaults.tokens}
-									handoff={mode === "handoff"}
-									instructions={overrides.handoffInstructions ?? ""}
-									onSaved={close}
-									save={(change, ctx) => stored.plain.set({ conversation, ...change }, ctx)}
-									tokens={overrides.tokens}
-								/>
-							)}
-						</>
-					)}
-				</RowSheet>
-			) : null}
 		</span>
 	);
 }

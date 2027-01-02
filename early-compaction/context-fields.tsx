@@ -1,5 +1,5 @@
-// What both sheets are made of, this Pi's defaults and a conversation's own settings: the modes as rows that apply at
-// once, and the limit with the handoff note's instructions, saved together.
+// What this Pi's defaults (a sheet) and a conversation's own settings (a popover) are made of: the modes as rows that
+// apply at once, and the limit with the handoff note's instructions, saved together.
 
 import { Button, Field, TextArea } from "@earendil-works/elanor-react";
 import type { Context } from "@earendil-works/pi-roam/v1";
