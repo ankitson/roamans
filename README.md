@@ -13,6 +13,7 @@ Plugins for [Pi Roam](https://pi.dev), one folder each:
 | [`t3-thread-import`](t3-thread-import/README.md) | Imports conversations from T3 Code as sessions with their full history. |
 | [`model-slugs`](model-slugs/README.md) | Shows each model's slug in the model picker, and takes one that isn't listed, such as `openai/gpt-oss-20b:nitro`. |
 | [`web-search`](web-search/README.md) | `WebSearch` and `WebFetch` for every agent, through your own SearXNG with Exa as its backup. Page reading adapted from [pi-roam-web](https://github.com/codecorsair/pi-roam-web). |
+| [`slash-menu`](slash-menu/README.md) | Lists available skills and the session's live tools in the composer's `/` menu alongside `/compact` and prompt templates. |
 
 ## Install
 

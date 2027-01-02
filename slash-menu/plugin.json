@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "ankit.slash-menu",
+	"version": "0.1.0",
+	"title": "Slash menu",
+	"description": "Typing / at the start of a message also lists the skills and the tools the conversation's agent has.",
+	"icon": "build",
+	"requires": ["pi.harness", "pi.transcript"]
+}
