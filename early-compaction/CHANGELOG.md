@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.4.0]
+
+- Handoff mode: at the limit, the agent is asked to write a note and go on in a fresh context, instead of the
+  conversation being compacted. Compaction stays on near the end of the model's window. The default mode is still compact.
+- Settings → This Pi → Long conversations (before: Auto-compaction limit) also has the default mode, and what a handoff's
+  note should hold.
+- The composer's switch is now a control: it shows the conversation's mode, and a press opens its settings. There each
+  conversation can have its own mode, limit and instructions, or be switched off.
+- Limits set before stay as they are.
+
 ## [0.3.0]
 
 - The limit is a setting: Settings → This Pi → Auto-compaction limit, for this Pi's owners. The default stays 200K.

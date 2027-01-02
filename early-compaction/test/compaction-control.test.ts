@@ -1,4 +1,4 @@
-// The switch on the real page: a real server and session worker, a stand-in model with a 1M window, and Chromium.
+// The composer's control and the defaults' setting on the real page: a real server and session worker, a stand-in model with a 1M window, and Chromium.
 // Runs with PI_ROAM_BROWSER_TESTS=1; PI_ROAM_SHOTS names a folder for its pictures.
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
@@ -70,7 +70,7 @@ afterEach(async () => {
 	}
 });
 
-it("shows and switches the conversation's own auto-compaction", { skip: BROWSER_SKIP }, async () => {
+it("shows a conversation's mode and changes it", { skip: BROWSER_SKIP }, async () => {
 	const { browser } = page;
 	model.answers.push({ text: "One.", tokens: 30_000 }, { text: "Two.", tokens: 180_000 });
 	await send(`first ${LONG}`);
@@ -84,7 +84,7 @@ it("shows and switches the conversation's own auto-compaction", { skip: BROWSER_
 	})()`);
 	await shot("on");
 
-	await browser.click("[data-compaction] button");
+	await choose("off");
 	await shows("off");
 	assert.deepEqual(await stored(), { enabled: false });
 	await shot("off");
@@ -102,7 +102,7 @@ it("shows and switches the conversation's own auto-compaction", { skip: BROWSER_
 	await browser.wait(`document.body.textContent.includes("211K")`);
 	await shows("off");
 	assert.deepEqual(kinds(), ["agent", "agent", "agent", "agent"]);
-	await browser.click("[data-compaction] button");
+	await choose("inherit");
 	await shows("due");
 	assert.deepEqual(await stored(), { enabled: true });
 	await shot("due");
@@ -118,7 +118,43 @@ it("shows and switches the conversation's own auto-compaction", { skip: BROWSER_
 	assert.deepEqual(page.server.errors, []);
 });
 
-it("sets this Pi's limit in its Settings, and the switch follows", { skip: BROWSER_SKIP }, async () => {
+it("hands a conversation off at its own limit, with its own instructions", { skip: BROWSER_SKIP }, async () => {
+	const { browser } = page;
+	model.answers.push({ text: "One.", tokens: 180_000 });
+	await send("first");
+	await page.open(`/w/${pi}/${session}`);
+	await shows("due");
+	await browser.click("[data-compaction] button");
+	await shot("sheet-compact");
+	await browser.click('[data-context-mode="handoff"]');
+	// 180K is past where a compaction would start, and not yet at the handoff's 200K.
+	await shows("on", "handoff");
+	await browser.wait(`document.querySelector("[data-handoff-instructions]") !== null`);
+	await shot("sheet-handoff");
+	await typeIn("[data-compaction-limit-field]", "150K");
+	await typeIn("[data-handoff-instructions]", "List the branches.");
+	await shot("sheet-handoff-typed");
+	await browser.click("[data-compaction-limit-save]");
+	await browser.wait(`document.querySelector("[data-compaction-sheet]") === null`);
+	await shows("due", "handoff");
+	await shot("handoff-due");
+
+	model.answers.push({ handoff: "THE NOTE", tokens: 181_000 }, { text: "Fresh.", tokens: 20_000 });
+	await send("second");
+	await browser.wait(`document.body.textContent.includes("Fresh.")`);
+	await shows("on", "handoff");
+	assert.match(model.requests[1]!.body, /handoff threshold of 150K.*List the branches\./);
+	await browser.size(PHONE);
+	await browser.click("[data-compaction] button");
+	await browser.wait(`document.querySelector("[data-compaction-limit-field]")?.value === "150K"`);
+	await shot("sheet-handoff-phone");
+	await browser.click("[data-compaction-limit-default]");
+	await browser.wait(`document.querySelector("[data-compaction-sheet]") === null`);
+	assert.deepEqual(browser.errors, []);
+	assert.deepEqual(page.server.errors, []);
+});
+
+it("sets this Pi's defaults in its Settings, and the control follows", { skip: BROWSER_SKIP }, async () => {
 	const { browser } = page;
 	model.answers.push({ text: "One.", tokens: 180_000 });
 	await send("first");
@@ -129,12 +165,12 @@ it("sets this Pi's limit in its Settings, and the switch follows", { skip: BROWS
 	await browser.click('[data-compaction-limit="200000"]');
 	await browser.wait(`document.querySelector("[data-compaction-limit-field]")?.value === "200K"`);
 	await shot("limit-sheet");
-	await typeLimit("50K");
+	await typeIn("[data-compaction-limit-field]", "50K");
 	await browser.click("[data-compaction-limit-save]");
 	await browser.wait(
 		`document.querySelector("[data-compaction-limit-sheet]")?.textContent.includes("from 100K to 10M")`,
 	);
-	await typeLimit("300k");
+	await typeIn("[data-compaction-limit-field]", "300k");
 	await browser.click("[data-compaction-limit-save]");
 	await browser.wait(`document.querySelector("[data-compaction-limit]")?.textContent.includes("300K")`);
 	await browser.wait(`document.querySelector("[data-compaction-limit-sheet]") === null`);
@@ -146,22 +182,39 @@ it("sets this Pi's limit in its Settings, and the switch follows", { skip: BROWS
 	await browser.click('[data-compaction-limit="300000"]');
 	await browser.click("[data-compaction-limit-default]");
 	await browser.wait(`document.querySelector('[data-compaction-limit="200000"]') !== null`);
+
+	await browser.click('[data-compaction-limit="200000"]');
+	await browser.click('[data-context-mode="handoff"]');
+	await browser.wait(`document.querySelector("[data-compaction-limit][data-compaction-mode=handoff]") !== null`);
+	await shot("defaults-sheet-handoff");
+	await page.open(`/w/${pi}/${session}`);
+	await shows("on", "handoff");
 	assert.deepEqual(browser.errors, []);
 	assert.deepEqual(page.server.errors, []);
 });
 
-/** Types over what the limit's field has. */
-async function typeLimit(text: string): Promise<void> {
-	await page.browser.click("[data-compaction-limit-field]");
-	await page.browser.evaluate(`document.querySelector("[data-compaction-limit-field]").select()`);
+/** Types over what `field` has. */
+async function typeIn(field: string, text: string): Promise<void> {
+	await page.browser.click(field);
+	await page.browser.evaluate(`document.querySelector(${JSON.stringify(field)}).select()`);
 	await page.browser.call("Input.insertText", { text });
+}
+
+/** Picks `mode` in the conversation's sheet and closes it. */
+async function choose(mode: string): Promise<void> {
+	const { browser } = page;
+	await browser.click("[data-compaction] button");
+	await browser.click(`[data-context-mode="${mode}"]`);
+	await browser.wait(`document.querySelector('[data-context-mode="${mode}"][data-current]') !== null`);
+	await browser.back();
+	await browser.wait(`document.querySelector("[data-compaction-sheet]") === null`);
 }
 
 const kinds = () => model.requests.map(({ kind }) => kind);
 
-const shows = (state: string) =>
+const shows = (state: string, mode = "compact") =>
 	page.browser.wait(
-		`document.querySelector("[data-compaction=${state}] button")?.getAttribute("aria-pressed") === "${state !== "off"}"`,
+		`document.querySelector("[data-compaction=${state}][data-compaction-mode=${mode}] button") !== null`,
 	);
 
 async function shot(name: string): Promise<void> {

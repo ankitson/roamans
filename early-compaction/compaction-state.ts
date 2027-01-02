@@ -1,43 +1,38 @@
-// What the composer's switch shows of a conversation's compaction, and what a press writes. The page can't load Durable,
-// so this mirrors its rules (pi-durable `harness/compaction.ts`: `compactionPolicy`, `estimateContext`; `generation.ts`:
-// `thresholdCompaction`), with this plugin's own limit in the place of the harness's model overrides.
+// What the composer's control shows of a conversation's context, and what turning compaction on or off writes. The page
+// can't load Durable, so this mirrors its `estimateContext` (pi-durable `harness/compaction.ts`).
 
 import type { CompactionSettings } from "@earendil-works/pi-roam/v1/sessions";
 import type { EntryRecord } from "@earendil-works/pi-roam/v1/web";
-import { DURABLE_RESERVE_TOKENS, earlyReserveTokens } from "./compaction-limits.ts";
+import { type ContextPlan, type ConversationModel, contextPlan, isDue } from "./context-plan.ts";
+import type { ContextMode } from "./context-settings.ts";
+import { CHARS_PER_TOKEN, EXCLUDED_STOPS, IMAGE_CHARS, measuredTokens } from "./context-size.ts";
 
-/** Durable's `backgroundTokens`: how far below the limit its background compaction starts. */
-const DURABLE_BACKGROUND_TOKENS = 32_768;
-/** pi-ai's estimate of what no answer has measured yet. */
-const CHARS_PER_TOKEN = 3.5;
-const IMAGE_CHARS = 4_800;
-/** Answers Durable leaves out of the context. */
-const EXCLUDED: ReadonlySet<string> = new Set(["aborted", "error", "deferred"]);
+export type { ConversationModel } from "./context-plan.ts";
 
-/** Off; on; or on and due: the next request starts a compaction. */
+/** Off; on; or on and due: the next request starts a compaction, or asks for a handoff. */
 export type CompactionState = "off" | "on" | "due";
 
-/** The conversation's model as Durable names it (`provider/modelId`) and its context window. */
-export type ConversationModel = { readonly key: string; readonly contextWindow: number };
-
-/** The state of a conversation with its `own` settings and this Pi's `limit`; with anything else unknown, never due. */
+/** The state of a conversation with its `own` settings and its `limit`; with anything else unknown, never due. */
 export function compactionState(
 	own: CompactionSettings | null,
 	model: ConversationModel | undefined,
 	contextTokens: number | undefined,
 	limit: number | undefined,
+	mode: ContextMode = "compact",
 ): CompactionState {
-	const ownModel = model && own?.modelOverrides?.[model.key];
-	if (!(ownModel?.enabled ?? own?.enabled ?? true)) return "off";
-	if (model === undefined || model.contextWindow <= 0 || contextTokens === undefined || limit === undefined)
-		return "on";
-	const reserve =
-		ownModel?.reserveTokens ??
-		earlyReserveTokens(model.contextWindow, limit) ??
-		own?.reserveTokens ??
-		DURABLE_RESERVE_TOKENS;
-	const background = ownModel?.backgroundTokens ?? own?.backgroundTokens ?? DURABLE_BACKGROUND_TOKENS;
-	return contextTokens > model.contextWindow - reserve - background ? "due" : "on";
+	const plan = shownPlan(own, model, { mode, tokens: limit ?? Number.POSITIVE_INFINITY });
+	if (plan.kind === "off") return "off";
+	if (model === undefined || limit === undefined || contextTokens === undefined) return "on";
+	return isDue(plan, contextTokens) ? "due" : "on";
+}
+
+/** The plan as the page knows it: an unknown model has no sizes, and the agent is taken to have the `handoff` tool. */
+export function shownPlan(
+	own: CompactionSettings | null,
+	model: ConversationModel | undefined,
+	settings: { readonly mode: ContextMode; readonly tokens: number },
+): ContextPlan {
+	return contextPlan(own, model ?? { key: "", contextWindow: 0 }, settings, true);
 }
 
 /** `own` with compaction switched on or off for every model, its other fields kept. */
@@ -62,9 +57,8 @@ export function contextTokensOf(entries: readonly EntryRecord[]): number | undef
 		if (entry.head !== undefined) return undefined;
 		for (const message of (entry.model ?? []).toReversed()) {
 			if (message.role === "assistant") {
-				if (EXCLUDED.has(message.stopReason)) continue;
-				const { totalTokens, input, output, cacheRead, cacheWrite } = message.usage;
-				const measured = totalTokens || input + output + cacheRead + cacheWrite;
+				if (EXCLUDED_STOPS.has(message.stopReason)) continue;
+				const measured = measuredTokens(message.usage);
 				if (measured > 0) return measured + after;
 			} else if (message.role !== "system") after += Math.ceil(charsOf(message.content) / CHARS_PER_TOKEN);
 		}

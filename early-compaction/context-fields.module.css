@@ -1,0 +1,12 @@
+/* The fields under a sheet's rows, in line with the rows' own text. */
+.field {
+	padding-block-start: var(--semantic-dimension-space-padding-small);
+	padding-inline: var(--semantic-dimension-space-padding-small);
+}
+
+.save {
+	display: flex;
+	justify-content: flex-end;
+	padding-block: var(--semantic-dimension-space-padding-small);
+	padding-inline: var(--semantic-dimension-space-padding-small);
+}

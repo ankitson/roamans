@@ -1,5 +1,5 @@
 /*
- * The switch in the composer's footer row. Pi Roam draws a plugin's footer parts before the model picker; `order` puts
+ * The control in the composer's footer row. Pi Roam draws a plugin's footer parts before the model picker; `order` puts
  * this one at the row's end, right of the context's figures.
  */
 [data-composer-footer] .place {
@@ -20,19 +20,19 @@
 	}
 }
 
-.place .toggle {
+.place .control {
 	color: var(--semantic-color-icon-secondary);
 }
 
-.place[data-compaction="due"] .toggle {
+.place[data-compaction="due"] .control {
 	/* The context meter's warning, yellow in every theme; `icon-warning` is almost white in the dark ones. */
 	color: var(--semantic-color-border-warning);
 }
 
-.place[data-compaction="off"] .toggle {
+.place[data-compaction="off"] .control {
 	opacity: 0.4;
 }
 
-.toggle[aria-disabled] {
+.control[aria-disabled] {
 	cursor: default;
 }

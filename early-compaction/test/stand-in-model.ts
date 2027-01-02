@@ -4,21 +4,25 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
-/** One scripted answer: a text or a call of code mode, and the size its request is said to have had. */
+/** One scripted answer: a text, a call of code mode or a handoff, and the size its request is said to have had. */
 export type Answer = { readonly text: string } & Said;
-type Call = { readonly script: string } & Said;
+type Call = ({ readonly script: string } | { readonly handoff: string }) & Said;
 type Said = { readonly tokens: number };
 
 export type StandInModel = {
 	readonly baseUrl: string;
 	/** The next answers to the agent, one per request. */
 	readonly answers: (Answer | Call)[];
-	/** The requests so far, in order: the agent's, or a compaction's for its summary. */
-	readonly requests: { readonly kind: "agent" | "summary"; readonly body: string }[];
+	/** A subagent: what its requests say and the agent's don't, and its one answer, given once `gate` resolves. */
+	subagent: { is(body: string): boolean; readonly gate: Promise<void>; readonly answer: Answer } | undefined;
+	/** The requests so far, in order: the agent's, its subagent's, or a compaction's for its summary. */
+	readonly requests: { readonly kind: "agent" | "subagent" | "summary"; readonly body: string }[];
 	/** Summaries wait for this before they are answered. */
 	summaryGate: Promise<void> | undefined;
 	close(): Promise<void>;
 };
+
+const SUMMARY: Answer = { text: "THE SUMMARY", tokens: 1_000 };
 
 /** Starts a stand-in model on a free port. */
 export async function standInModel(): Promise<StandInModel> {
@@ -26,17 +30,33 @@ export async function standInModel(): Promise<StandInModel> {
 		let body = "";
 		for await (const chunk of request) body += chunk;
 		// The words Durable's summary request starts with.
-		const kind = body.includes("context summarization assistant") ? "summary" : "agent";
+		const kind = body.includes("context summarization assistant")
+			? "summary"
+			: model.subagent?.is(body)
+				? "subagent"
+				: "agent";
 		model.requests.push({ kind, body });
 		if (kind === "summary") await model.summaryGate;
-		const answer = kind === "summary" ? { text: "THE SUMMARY", tokens: 1_000 } : model.answers.shift();
+		if (kind === "subagent") await model.subagent?.gate;
+		const scripted = {
+			summary: () => SUMMARY,
+			subagent: () => model.subagent?.answer,
+			agent: () => model.answers.shift(),
+		};
+		const answer = scripted[kind]();
 		if (answer === undefined) return response.writeHead(400).end('{"error":{"message":"no answer scripted"}}');
-		const called = "script" in answer;
+		const called = !("text" in answer);
 		const call = { index: 0, id: "call_1", type: "function" };
 		const delta = called
 			? {
 					tool_calls: [
-						{ ...call, function: { name: "codemode", arguments: JSON.stringify({ code: answer.script }) } },
+						{
+							...call,
+							function:
+								"script" in answer
+									? { name: "codemode", arguments: JSON.stringify({ code: answer.script }) }
+									: { name: "handoff", arguments: JSON.stringify({ text: answer.handoff }) },
+						},
 					],
 				}
 			: { content: answer.text };
@@ -58,6 +78,7 @@ export async function standInModel(): Promise<StandInModel> {
 		answers: [],
 		requests: [],
 		summaryGate: undefined,
+		subagent: undefined,
 		close: async () => {
 			server.closeAllConnections();
 			server.close();
