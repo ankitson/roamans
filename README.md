@@ -14,6 +14,7 @@ Plugins for [Pi Roam](https://pi.dev), one folder each:
 | [`model-slugs`](model-slugs/README.md) | Shows each model's slug in the model picker, and takes one that isn't listed, such as `openai/gpt-oss-20b:nitro`. |
 | [`web-search`](web-search/README.md) | `WebSearch` and `WebFetch` for every agent, through your own SearXNG with Exa as its backup. Page reading adapted from [pi-roam-web](https://github.com/codecorsair/pi-roam-web). |
 | [`slash-menu`](slash-menu/README.md) | Lists available skills and the session's live tools in the composer's `/` menu alongside `/compact` and prompt templates. |
+| [`side-chat`](side-chat/README.md) | Fork a chat into a side tab (`Mod+Shift+S`, ⌘K, or composer fork button) with no turn spent on main and no report sent back. |
 
 ## Install
 

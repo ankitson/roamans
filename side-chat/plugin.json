@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "ankit.side-chat",
+	"version": "0.1.0",
+	"title": "Side chat",
+	"description": "Ask by the way: opens a fork of the chat in a tab beside it. It knows what was said, and the main chat never hears of it.",
+	"icon": "call_split",
+	"requires": ["pi.harness", "pi.sessions", "pi.transcript", "pi.subagents", "pi.commands", "pi.mentions"]
+}
