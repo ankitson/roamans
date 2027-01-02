@@ -37,9 +37,12 @@ Both are direct tools: their definitions, about 500 tokens, are in every request
 
 - SearXNG asks its search engines. Exa gets a query only as the backup.
 - Exa gets a page's address when this server can't read the page: it was refused, it is a PDF, or it has hardly any text.
-  Never an address with a query (`?…`), which may hold a secret.
+  Never an address with a query (`?…`), which may hold a secret; of a YouTube link it gets the video's id alone.
+- [FxTwitter](https://github.com/FxEmbed/FxEmbed) gets the id of a post on X.
 - Only public addresses are read, checked at every redirect and as the connection is made: an agent can't reach this
   server's own services or your private network with it.
+
+Reddit shows its pages to signed-in people only: they can't be read.
 
 What a page says is a stranger's text. The tools say so to the model, which is no protection against a page that gives
 it orders.

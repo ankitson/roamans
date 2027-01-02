@@ -8,6 +8,7 @@ import { foundIn } from "../exa.ts";
 import { PART, PageReader, searchWeb, tidied } from "../lookups.ts";
 import { isPublicIp, webUrl } from "../public-get.ts";
 import { queryOf } from "../searxng.ts";
+import { videoOf } from "../sites.ts";
 
 const EXA_TEXT = `Title: Runes
 URL: https://svelte.dev/blog/runes
@@ -66,6 +67,18 @@ beforeEach(async () => {
 	base = `http://127.0.0.1:${(site.address() as AddressInfo).port}`;
 	// Exa alone is answered here; the site above is really asked.
 	globalThis.fetch = async (input, init) => {
+		if (String(input).startsWith("https://api.fxtwitter.com/")) {
+			asked.push(String(input));
+			const author = { name: "jack", screen_name: "jack" };
+			const tweet = {
+				url: "https://x.com/jack/status/20",
+				text: "just setting up",
+				author,
+				likes: 3,
+				quote: { url: "https://x.com/a/status/1", text: "one\ntwo", author },
+			};
+			return Response.json(String(input).endsWith("/20") ? { tweet } : { message: "NOT_FOUND" });
+		}
 		if (String(input) !== "https://mcp.exa.ai/mcp") return realFetch(input, init);
 		const { params } = JSON.parse(String(init?.body));
 		asked.push(`exa ${params.name} ${JSON.stringify(params.arguments.urls ?? params.arguments.query)}`);
@@ -169,6 +182,26 @@ describe("a page", () => {
 		exaAnswers = undefined;
 		await assert.rejects(reader().part(`${base}/refused`, 0, true, undefined), /HTTP 403.*Exa answered HTTP 500/);
 		assert.equal((await reader().part(`${base}/shell`, 0, true, undefined)).byExa, undefined);
+	});
+
+	it("is a post of X or a video through a service that has it", async () => {
+		const pages = reader();
+		const post = await pages.part("https://twitter.com/jack/status/20?s=46&t=secret", 0, true, undefined);
+		assert.equal(post.title, "jack (@jack) on X");
+		assert.match(post.text, /^3 likes\n\njust setting up\n\nQuotes jack .*:\n> one\n> two$/);
+		await assert.rejects(pages.part("https://x.com/jack/status/21", 0, true, undefined), /NOT_FOUND/);
+		await assert.rejects(pages.part("https://x.com/jack", 0, true, undefined), /only single posts/);
+		assert.equal((await pages.part("https://youtu.be/dQw4w9WgXcQ?si=secret", 0, true, undefined)).byExa, "yes");
+		assert.deepEqual(asked, [
+			"https://api.fxtwitter.com/i/status/20",
+			"https://api.fxtwitter.com/i/status/21",
+			'exa web_fetch_exa ["https://www.youtube.com/watch?v=dQw4w9WgXcQ"]',
+		]);
+		assert.equal(videoOf(new URL("https://www.youtube.com/@someone")), undefined);
+		assert.equal(
+			videoOf(new URL("https://www.youtube.com/shorts/dQw4w9WgXcQ")),
+			"https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+		);
 	});
 
 	it("is never a private one, and Exa isn't told of it", async () => {

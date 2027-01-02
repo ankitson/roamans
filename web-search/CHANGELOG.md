@@ -1,3 +1,10 @@
+## [0.2.0]
+
+### Added
+
+- `WebFetch` reads posts on X, through FxTwitter, and YouTube videos, through Exa.
+- For a page of Reddit, which shows them to signed-in people only, the error says so.
+
 ## [0.1.0]
 
 ### Added

@@ -6,6 +6,7 @@ import { type Page, pageOf } from "./page-text.ts";
 import { type GetOptions, getPublic, RefusedAddress, webUrl } from "./public-get.ts";
 import { queryOf, searchSearxng } from "./searxng.ts";
 import type { WebSettings } from "./settings.ts";
+import { hintFor, readPost, videoOf } from "./sites.ts";
 
 const RESULTS = 8;
 const SNIPPET = 300;
@@ -104,6 +105,19 @@ export class PageReader {
 	}
 
 	async #read(address: URL, exa: boolean, signal: AbortSignal | undefined): Promise<Read> {
+		const post = await readPost(address, signal);
+		if (post !== undefined) return post;
+		const video = videoOf(address);
+		// A video's page says nothing without its scripts.
+		if (video !== undefined && exa) return { url: video, ...(await readExa(video, EXA_PAGE, signal)), byExa: "yes" };
+		try {
+			return await this.#readPage(address, exa, signal);
+		} catch (error) {
+			throw new Error(reasonOf(error) + hintFor(address));
+		}
+	}
+
+	async #readPage(address: URL, exa: boolean, signal: AbortSignal | undefined): Promise<Read> {
 		let own: Page | undefined;
 		let why = `${address.href} has no text this server can read.`;
 		try {
